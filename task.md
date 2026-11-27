@@ -135,7 +135,7 @@
   - `src/screens/SettingsScreen.tsx`、appReducer に `OPEN_SETTINGS`・`RESET_POINTS` を追加する
   - _Requirements: 15, 14_
 
-- [ ] 22. 🔴 Phase 2 の結合テストを書く
+- [x] 22. ✅️ Phase 2 の結合テストを書く
   - 20ポイント貯める → ごほうびゲーム開始 → ポイントが20減る → クリア → レベル選択に戻る の流れ
   - ポイントリセットの流れ（「いいえ」では消えない）
   - _Requirements: 10, 11, 15_
