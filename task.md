@@ -108,7 +108,7 @@
 
 ## Phase 2: ごほうびゲームとポイントリセット
 
-- [ ] 17. 🔴 えあわせゲームのロジック（MemoryGame）を作る
+- [x] 17. ✅️ えあわせゲームのロジック（MemoryGame）を作る
   - テスト：16枚で各絵柄がちょうど2枚、同じシードで同じ並び、1枚目・2枚目をめくれる、2枚目で `moves` が1増える、一致したら `isMatched`、表のカード・そろったカード・3枚目はめくれない、`resolveMismatch` で裏に戻る、全ペアでクリア
   - `src/logic/memoryGame.ts` に実装する（シャッフルは Fisher–Yates法、乱数は `Rng` を使う）
   - _Requirements: 11, 16_
