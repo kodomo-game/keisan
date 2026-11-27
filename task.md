@@ -57,17 +57,17 @@
   - 全14通りについて「答えの桁数 ≦ 最大桁数」をまとめて確認するテストを追加する
   - _Requirements: 7, 16_
 
-- [ ] 9. 🔴 回答と判定（QuizSession）を作る
+- [x] 9. ✅️ 回答と判定（QuizSession）を作る
   - テスト：数字の入力・削除、最大桁数を超えた入力と先頭の余分な0を無視、空の入力では判定しない、正解でレベルと同じポイント、1〜2回ミスのあとの正解でも満額、3回ミスで `revealed`・0ポイント、正解・答え表示のあとは回答を受け付けない、`nextProblem` で同じ種類・同じレベルの新しい問題になる
   - `src/logic/quizSession.ts` に `startQuiz`, `inputDigit`, `deleteDigit`, `submitAnswer`, `nextProblem` を実装する（状態は書き換えず、新しい状態を返す）
   - _Requirements: 8, 9, 10_
 
-- [ ] 10. 🔴 ポイント計算（PointService）を作る
+- [x] 10. ✅️ ポイント計算（PointService）を作る
   - テスト：加算、20以上で遊べる・20未満で遊べない、消費して余りを繰り越す（27→7）、20未満で消費するとエラー、`pointsUntilReward`、リセットで0
   - `src/logic/pointService.ts` に実装する
   - _Requirements: 10, 11, 15_
 
-- [ ] 11. 🔴 ポイントの保存（PointStorage）を作る
+- [x] 11. ✅️ ポイントの保存（PointStorage）を作る
   - テスト（差し替えたStorageを使用）：保存して読み込める、データがない・壊れたJSON・負の値・小数・別の版なら0ポイント、書き込みに失敗しても止まらずメモリ上で保持し `isPersistent()` が `false` になる
   - `src/storage/pointStorage.ts` に `createPointStorage` を実装する
   - 起動時に `navigator.storage.persist()` を呼ぶ（使えない環境では何もしない）
