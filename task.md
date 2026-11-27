@@ -165,7 +165,7 @@
 
 ## Phase 4: 公開と最終確認
 
-- [ ] 27. 🟢 GitHub Pages への自動公開を設定する
+- [x] 27. ✅️ GitHub Pages への自動公開を設定する
   - `.github/workflows/deploy.yml` を作る（main に push → テスト → ビルド → GitHub Pages に公開）
   - `vite.config.ts` の `base` をリポジトリ名に合わせる
   - GitHub のリポジトリ作成と Pages の有効化はユーザーに依頼する
@@ -183,7 +183,7 @@
   - 文字入力キーボードが出ない、ダブルタップで拡大しない、縦向き・横向きで崩れない
   - _Requirements: 12, 13, 18_
 
-- [ ] 30. 🟢 README を整える
+- [x] 30. ✅️ README を整える
   - 保護者向け：使い方、ホーム画面への追加手順（iPhone・iPad・Android）、ホーム画面に追加しておくとポイントが消えにくいこと
   - 開発者向け：起動・テスト・公開のコマンド、フォルダ構成
   - _Requirements: 17, 18_
