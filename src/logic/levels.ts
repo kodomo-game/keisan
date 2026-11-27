@@ -1,3 +1,4 @@
+import { generateWithRetry } from './retry';
 import { randomInt } from './rng';
 import type { Level, LevelDefinition, Operation, Problem, Rng } from './types';
 
@@ -40,4 +41,78 @@ const level2: LevelDefinition = {
   },
 };
 
-export const LEVELS: readonly LevelDefinition[] = [level1, level2];
+/** 上2桁の数字 [一番上の桁, 2番目の桁] */
+type TopDigits = [number, number];
+
+/** 上2桁の数字と一番上の位から数を作る（例：[4, 2] と 100 → 420） */
+function fromTopDigits([first, second]: TopDigits, place: number): number {
+  return ((first * 10 + second) * place) / 10;
+}
+
+function topDigitsProblem(
+  operation: Operation,
+  level: Level,
+  place: number,
+  left: TopDigits,
+  right: TopDigits,
+): Problem {
+  return makeProblem(operation, level, fromTopDigits(left, place), fromTopDigits(right, place));
+}
+
+const level3: LevelDefinition = {
+  level: 3,
+  example: { add: '13+24', sub: '650-230' },
+  points: 3,
+  maxAnswerDigits: { add: 5, sub: 5 },
+  generate(operation: Operation, rng: Rng): Problem {
+    const place = randomPlace(rng);
+    if (operation === 'add') {
+      // どの桁も和が9以下になるように選ぶ（繰り上がりなし）
+      const a1 = randomInt(rng, 1, 8);
+      const b1 = randomInt(rng, 1, 9 - a1);
+      const a2 = randomInt(rng, 0, 9);
+      const b2 = randomInt(rng, 0, 9 - a2);
+      return topDigitsProblem(operation, 3, place, [a1, a2], [b1, b2]);
+    }
+    // どの桁も引かれる数の数字 ≧ 引く数の数字（繰り下がりなし）。答え0は選び直す
+    return generateWithRetry(
+      () => {
+        const a1 = randomInt(rng, 1, 9);
+        const b1 = randomInt(rng, 1, a1);
+        const a2 = randomInt(rng, 0, 9);
+        const b2 = randomInt(rng, 0, a2);
+        return topDigitsProblem(operation, 3, place, [a1, a2], [b1, b2]);
+      },
+      (p) => p.answer > 0,
+    );
+  },
+};
+
+const level4: LevelDefinition = {
+  level: 4,
+  example: { add: '58+67', sub: '420-170' },
+  points: 4,
+  maxAnswerDigits: { add: 6, sub: 5 },
+  generate(operation: Operation, rng: Rng): Problem {
+    const place = randomPlace(rng);
+    if (operation === 'add') {
+      // どちらかの桁で和が10以上になるもの（繰り上がりあり）だけを採用する
+      const { left, right } = generateWithRetry(
+        () => ({
+          left: [randomInt(rng, 1, 9), randomInt(rng, 0, 9)] as TopDigits,
+          right: [randomInt(rng, 1, 9), randomInt(rng, 0, 9)] as TopDigits,
+        }),
+        ({ left, right }) => left[0] + right[0] >= 10 || left[1] + right[1] >= 10,
+      );
+      return topDigitsProblem(operation, 4, place, left, right);
+    }
+    // 一番上の桁で繰り下がると答えが負になるので、2番目の桁で必ず繰り下がるように選ぶ
+    const a1 = randomInt(rng, 2, 9);
+    const b1 = randomInt(rng, 1, a1 - 1);
+    const a2 = randomInt(rng, 0, 8);
+    const b2 = randomInt(rng, a2 + 1, 9);
+    return topDigitsProblem(operation, 4, place, [a1, a2], [b1, b2]);
+  },
+};
+
+export const LEVELS: readonly LevelDefinition[] = [level1, level2, level3, level4];
