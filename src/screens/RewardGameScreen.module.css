@@ -98,7 +98,7 @@
   margin: 0;
   font-size: 2.4rem;
   font-weight: 700;
-  color: #ff6f00;
+  color: var(--add);
 }
 
 .clearText {

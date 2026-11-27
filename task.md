@@ -171,7 +171,7 @@
   - GitHub のリポジトリ作成と Pages の有効化はユーザーに依頼する
   - _Requirements: 18, 14_
 
-- [ ] 28. 🔴 性能を確認する
+- [x] 28. ✅️ 性能を確認する
   - テスト：問題生成1万問が100ミリ秒以内に終わる
   - 本番ビルドの JavaScript の合計が圧縮後200KB以下であることを確認する
   - Lighthouse（モバイル）で Performance・Accessibility・PWA を確認し、指摘があれば直す

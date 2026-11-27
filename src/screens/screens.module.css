@@ -121,7 +121,7 @@
 .levelPoints {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* 問題画面 */
@@ -190,7 +190,7 @@
 
 .earned {
   display: block;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .nextArea {
@@ -210,7 +210,7 @@
   border: none;
   border-radius: 20px;
   background: var(--accent);
-  color: #fff;
+  color: #4a3200;
   font-size: clamp(1.3rem, 6vw, 1.6rem);
   font-weight: 700;
   box-shadow: 0 5px 0 #c78a00;
@@ -262,15 +262,15 @@
   border: none;
   border-radius: 20px;
   background: #ddd;
-  color: #888;
+  color: #666;
   font-size: clamp(1.2rem, 5.5vw, 1.5rem);
   font-weight: 700;
 }
 
 .rewardReady {
-  background: linear-gradient(135deg, #ff9a3d, #ff4f8b);
+  background: linear-gradient(135deg, #e0601a, #d6336c);
   color: #fff;
-  box-shadow: 0 5px 0 #c23a6b;
+  box-shadow: 0 5px 0 #9e2450;
   animation: glow 1.4s ease-in-out infinite;
 }
 
