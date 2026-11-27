@@ -1,3 +1,49 @@
-export default function App() {
-  return <h1>けいさん</h1>;
+import { useEffect, useMemo, useReducer } from 'react';
+import { appReducer, initialAppState } from './app/appReducer';
+import { defaultRng } from './logic/rng';
+import type { Rng } from './logic/types';
+import { LevelSelectScreen } from './screens/LevelSelectScreen';
+import { QuizScreen } from './screens/QuizScreen';
+import { StartScreen } from './screens/StartScreen';
+import { createPointStorage, type PointStorage } from './storage/pointStorage';
+
+interface AppProps {
+  /** テストで差し替えられるようにする */
+  storage?: PointStorage;
+  rng?: Rng;
+}
+
+export default function App({ storage: givenStorage, rng = defaultRng }: AppProps) {
+  const storage = useMemo(() => givenStorage ?? createPointStorage(), [givenStorage]);
+  const [state, dispatch] = useReducer(appReducer, undefined, () => initialAppState(storage.load().points));
+
+  useEffect(() => {
+    storage.save({ version: 1, points: state.points });
+  }, [storage, state.points]);
+
+  switch (state.screen) {
+    case 'level':
+      if (state.operation === null) break;
+      return (
+        <LevelSelectScreen
+          operation={state.operation}
+          points={state.points}
+          onSelectLevel={(level) => dispatch({ type: 'SELECT_LEVEL', level })}
+          onBack={() => dispatch({ type: 'BACK_TO_START' })}
+        />
+      );
+    case 'quiz':
+      if (state.operation === null || state.level === null) break;
+      return (
+        <QuizScreen
+          operation={state.operation}
+          level={state.level}
+          points={state.points}
+          rng={rng}
+          onEarnPoints={(points) => dispatch({ type: 'EARN_POINTS', points })}
+          onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
+        />
+      );
+  }
+  return <StartScreen onSelectOperation={(operation) => dispatch({ type: 'SELECT_OPERATION', operation })} />;
 }

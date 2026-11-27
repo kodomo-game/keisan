@@ -73,7 +73,7 @@
   - 起動時に `navigator.storage.persist()` を呼ぶ（使えない環境では何もしない）
   - _Requirements: 10, 14_
 
-- [ ] 12. 🟢 画面全体の状態管理（App・appReducer）を作る
+- [x] 12. ✅️ 画面全体の状態管理（App・appReducer）を作る
   - テスト：`SELECT_OPERATION` → `level` 画面、`SELECT_LEVEL` → `quiz` 画面、`EARN_POINTS` でポイント加算、`BACK_TO_LEVEL`・`BACK_TO_START` で戻る
   - `src/app/appReducer.ts` に実装し、`App.tsx` で `useReducer` と画面の切り替えを行う
   - ポイントが変わったら `PointStorage.save` を呼ぶ
@@ -87,14 +87,14 @@
   - `index.html` の viewport を `width=device-width, initial-scale=1, viewport-fit=cover` にする
   - _Requirements: 8, 10, 12, 13_
 
-- [ ] 14. 🔴 スタート画面とレベル選択画面を作る
+- [x] 14. ✅️ スタート画面とレベル選択画面を作る
   - テスト：「たしざん」「ひきざん」で選んだ種類がレベル選択画面に反映される、レベル1〜7のボタンに例とポイント数が出る、すべてのレベルが押せる、「もどる」でスタート画面に戻る
   - `src/screens/StartScreen.tsx`、`src/screens/LevelSelectScreen.tsx`
   - レベルボタンの例は `LEVELS` の `example` から表示する
   - 文言はひらがな・カタカナと小学1年生で習う漢字のみにする
   - _Requirements: 1, 2, 10, 12_
 
-- [ ] 15. 🔴 問題画面を作る
+- [x] 15. ✅️ 問題画面を作る
   - テスト：問題が「420 + 230 = ?」の形で出る、数字パッドで入力できる、入力が空のときは「こたえる」が押せない、正解で「せいかい！」と「+○ポイント」、不正解で「おしい！もういちど」と入力が空になる、3回ミスで答えが出る、「つぎのもんだい」で次の問題が出る、「もどる」でレベル選択に戻る
   - `src/screens/QuizScreen.tsx`
   - 入力欄は `<input>` を使わず表示専用の要素にする（文字入力キーボードを出さないため）

@@ -1,0 +1,237 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 720px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.title {
+  margin: 8px 0 0;
+  font-size: clamp(2rem, 10vw, 3rem);
+  letter-spacing: 0.1em;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+}
+
+.backButton {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--key-shadow);
+  border-radius: 22px;
+  background: var(--key-bg);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* スタート画面 */
+.operationButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 24px;
+}
+
+.operationButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 120px;
+  border: none;
+  border-radius: 24px;
+  color: #fff;
+  font-size: clamp(1.8rem, 8vw, 2.4rem);
+  font-weight: 700;
+}
+
+.operationButton:active {
+  transform: translateY(4px);
+  box-shadow: none !important;
+}
+
+.operationSymbol {
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.add {
+  background: var(--add);
+  box-shadow: 0 6px 0 var(--add-dark);
+}
+
+.sub {
+  background: var(--sub);
+  box-shadow: 0 6px 0 var(--sub-dark);
+}
+
+/* レベル選択画面 */
+.levelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.levelButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: 0 4px 0 var(--key-shadow);
+}
+
+.levelButton:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--key-shadow);
+}
+
+.levelName {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.levelExample {
+  font-size: 1rem;
+  color: var(--sub-text);
+}
+
+.levelPoints {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 問題画面 */
+.quizBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.quizMain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.problem {
+  margin: 8px 0 0;
+  font-size: clamp(1.6rem, 8.5vw, 3.2rem);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.answerBox {
+  min-width: 60%;
+  max-width: 360px;
+  min-height: 72px;
+  padding: 8px 16px;
+  border: 4px solid var(--primary);
+  border-radius: 16px;
+  background: #fff;
+  font-size: clamp(2rem, 10vw, 3rem);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.feedback {
+  min-height: 2.4em;
+  font-size: clamp(1.2rem, 5.5vw, 1.6rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.correct {
+  color: var(--correct);
+  animation: pop 0.4s ease-out;
+}
+
+.wrong {
+  color: var(--wrong);
+}
+
+.shake {
+  animation: shake 0.4s;
+  border-color: var(--wrong);
+}
+
+.revealed {
+  color: var(--primary);
+}
+
+.earned {
+  display: block;
+  color: var(--accent);
+}
+
+.nextButton {
+  min-height: 64px;
+  width: 100%;
+  max-width: 360px;
+  border: none;
+  border-radius: 20px;
+  background: var(--accent);
+  color: #fff;
+  font-size: clamp(1.3rem, 6vw, 1.6rem);
+  font-weight: 700;
+  box-shadow: 0 5px 0 #c78a00;
+}
+
+.nextButton:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
