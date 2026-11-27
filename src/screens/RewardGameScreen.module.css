@@ -1,0 +1,140 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.backButton {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--key-shadow);
+  border-radius: 22px;
+  background: var(--key-bg);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.moves {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+}
+
+.hint {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--sub-text);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(6px, 2vw, 14px);
+  /* スマホの縦向きでも16枚が画面に収まるよう、幅と高さの小さい方に合わせる */
+  width: min(100%, 560px, calc(100dvh - 220px));
+}
+
+.card {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5b8def, #2f5fc4);
+  color: #fff;
+  font-size: clamp(1.6rem, 9vw, 3.2rem);
+  font-weight: 700;
+  box-shadow: 0 4px 0 #1f4590;
+  transition: transform 0.15s;
+}
+
+.faceUp {
+  background: #fff;
+  box-shadow: 0 4px 0 var(--key-shadow);
+  transform: rotateY(0);
+  animation: flip 0.25s ease-out;
+}
+
+.matched {
+  background: #fff6cc;
+  box-shadow: 0 4px 0 #e6c84a;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.clearBox {
+  width: 100%;
+  max-width: 360px;
+  padding: 28px 20px 20px;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+  animation: pop 0.4s ease-out;
+}
+
+.clearTitle {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #ff6f00;
+}
+
+.clearText {
+  margin: 8px 0 20px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.clearButton {
+  width: 100%;
+  min-height: 60px;
+  border: none;
+  border-radius: 18px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+@keyframes flip {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

@@ -4,6 +4,8 @@ import { defaultRng } from './logic/rng';
 import type { Rng } from './logic/types';
 import { LevelSelectScreen } from './screens/LevelSelectScreen';
 import { QuizScreen } from './screens/QuizScreen';
+import { RewardGameScreen } from './screens/RewardGameScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { createPointStorage, type PointStorage } from './storage/pointStorage';
 
@@ -45,6 +47,22 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
           onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
         />
       );
+    case 'reward':
+      return <RewardGameScreen rng={rng} onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })} />;
+    case 'settings':
+      return (
+        <SettingsScreen
+          points={state.points}
+          isPersistent={storage.isPersistent()}
+          onReset={() => dispatch({ type: 'RESET_POINTS' })}
+          onBack={() => dispatch({ type: 'BACK_TO_START' })}
+        />
+      );
   }
-  return <StartScreen onSelectOperation={(operation) => dispatch({ type: 'SELECT_OPERATION', operation })} />;
+  return (
+    <StartScreen
+      onSelectOperation={(operation) => dispatch({ type: 'SELECT_OPERATION', operation })}
+      onOpenSettings={() => dispatch({ type: 'OPEN_SETTINGS' })}
+    />
+  );
 }

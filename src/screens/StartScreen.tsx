@@ -3,9 +3,10 @@ import styles from './screens.module.css';
 
 interface StartScreenProps {
   onSelectOperation: (operation: Operation) => void;
+  onOpenSettings: () => void;
 }
 
-export function StartScreen({ onSelectOperation }: StartScreenProps) {
+export function StartScreen({ onSelectOperation, onOpenSettings }: StartScreenProps) {
   return (
     <main className={styles.screen}>
       <h1 className={styles.title}>けいさん</h1>
@@ -32,6 +33,9 @@ export function StartScreen({ onSelectOperation }: StartScreenProps) {
           ひきざん
         </button>
       </div>
+      <button type="button" className={styles.settingsLink} onClick={onOpenSettings}>
+        せってい
+      </button>
     </main>
   );
 }

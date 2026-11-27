@@ -5,7 +5,7 @@ import { LevelSelectScreen } from '../../src/screens/LevelSelectScreen';
 describe('StartScreen', () => {
   it('「たしざん」「ひきざん」で選んだ種類を返す', () => {
     const onSelect = vi.fn();
-    render(<StartScreen onSelectOperation={onSelect} />);
+    render(<StartScreen onSelectOperation={onSelect} onOpenSettings={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /たしざん/ }));
     fireEvent.click(screen.getByRole('button', { name: /ひきざん/ }));
     expect(onSelect.mock.calls).toEqual([['add'], ['sub']]);
