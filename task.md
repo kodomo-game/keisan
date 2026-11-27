@@ -165,7 +165,7 @@
 
 ## Phase 4: 公開と最終確認
 
-- [ ] 27. 🔴 GitHub Pages への自動公開を設定する
+- [ ] 27. 🟢 GitHub Pages への自動公開を設定する
   - `.github/workflows/deploy.yml` を作る（main に push → テスト → ビルド → GitHub Pages に公開）
   - `vite.config.ts` の `base` をリポジトリ名に合わせる
   - GitHub のリポジトリ作成と Pages の有効化はユーザーに依頼する

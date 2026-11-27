@@ -1,6 +1,9 @@
 # 計算アプリ（けいさん）
 
 子供が勉強するための計算練習アプリです。
+
+**▶ アプリを開く：https://petit11marmy18.github.io/keisan/**
+
 小学生向けに、足し算・引き算をレベル1〜7の段階に分けて練習できます。スマートフォンやiPadのブラウザで動き、ホーム画面に追加するとアプリのように使えます。
 
 ---
@@ -31,12 +34,12 @@
 ホーム画面に追加すると、アイコンをタップするだけで全画面で起動でき、インターネットにつながっていなくても使えます。
 
 **iPhone・iPad（Safari）**
-1. Safari でアプリのURLを開きます。
+1. Safari で https://petit11marmy18.github.io/keisan/ を開きます。
 2. 画面下（iPadは上）の共有ボタン（四角から上向きの矢印）をタップします。
 3. 「ホーム画面に追加」を選び、「追加」をタップします。
 
 **Android（Chrome）**
-1. Chrome でアプリのURLを開きます。
+1. Chrome で https://petit11marmy18.github.io/keisan/ を開きます。
 2. 右上の「︙」メニューから「ホーム画面に追加」（または「アプリをインストール」）を選びます。
 
 ### ポイントについて
@@ -106,4 +109,9 @@ public/icons/           アプリのアイコン
 - `CLAUDE.md`：Claude Code が作業するときのルール
 
 ### 公開
-GitHub Pages で公開します（設定は `task.md` の作業27で行います）。
+`main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）が自動で
+テスト → ビルド → サイズ確認 → GitHub Pages への公開 を行います。
+テストが1つでも失敗した場合は公開されません。
+
+- 公開先：https://petit11marmy18.github.io/keisan/
+- 初回のみ、リポジトリの Settings → Pages → Build and deployment → Source を「GitHub Actions」にする必要があります。
