@@ -17,12 +17,12 @@
   - `.gitignore` に `node_modules`・`dist` が入っていることを確認する
   - _Requirements: 17_
 
-- [ ] 2. 🔴 型と定数を定義する
+- [x] 2. ✅️ 型と定数を定義する
   - `src/logic/types.ts` に design.md の Core Interfaces（`Operation`, `Level`, `Rng`, `Problem`, `LevelDefinition`, `QuizState`, `SubmitResult`, `SavedData`, `MemoryCard`, `MemoryGameState`, `Screen`）を定義する
   - `src/logic/constants.ts` に `MAX_MISTAKES = 3`, `REWARD_COST = 20`, `MEMORY_PAIRS = 8`, `MEMORY_SYMBOLS`, `STORAGE_KEY = 'keisan:v1'` を定義する
   - _Requirements: 9, 10, 11, 17_
 
-- [ ] 3. 🔴 乱数の部品（Rng）を作る
+- [x] 3. ✅️ 乱数の部品（Rng）を作る
   - テスト：同じシードなら同じ並びになる、値が0以上1未満、`randomInt` が min 以上 max 以下の整数を返し両端も出る
   - `src/logic/rng.ts` に `defaultRng`、`createSeededRng(seed)`（mulberry32方式）、`randomInt(rng, min, max)` を実装する
   - _Requirements: 16_
