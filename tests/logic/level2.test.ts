@@ -1,0 +1,42 @@
+import { digitCount, expectCorrectAnswer, onlyTopDigitsNonZero, sampleProblems } from './helpers';
+import { getLevelDefinition } from '../../src/logic/problemGenerator';
+import type { Operation } from '../../src/logic/types';
+
+describe.each<Operation>(['add', 'sub'])('レベル2（%s）', (operation) => {
+  const problems = sampleProblems(operation, 2);
+
+  it('2つの数は同じ2〜5桁で、一番上の桁以外がすべて0', () => {
+    for (const p of problems) {
+      expectCorrectAnswer(p);
+      const d = digitCount(p.left);
+      expect(d).toBeGreaterThanOrEqual(2);
+      expect(d).toBeLessThanOrEqual(5);
+      expect(digitCount(p.right)).toBe(d);
+      expect(onlyTopDigitsNonZero(p.left, 1)).toBe(true);
+      expect(onlyTopDigitsNonZero(p.right, 1)).toBe(true);
+    }
+  });
+
+  it('2〜5桁がすべて出題される', () => {
+    expect(new Set(problems.map((p) => digitCount(p.left)))).toEqual(new Set([2, 3, 4, 5]));
+  });
+
+  if (operation === 'sub') {
+    it('ひきざんの答えは1以上', () => {
+      for (const p of problems) expect(p.answer).toBeGreaterThanOrEqual(1);
+    });
+  }
+});
+
+describe('レベル2の定義', () => {
+  it('ポイント2、例と最大桁数', () => {
+    const def = getLevelDefinition(2);
+    expect(def.points).toBe(2);
+    expect(def.example).toEqual({ add: '20+30', sub: '900-300' });
+    expect(def.maxAnswerDigits).toEqual({ add: 6, sub: 5 });
+  });
+
+  it('たしざんで繰り上がりのある問題も出る（例：300+900）', () => {
+    expect(sampleProblems('add', 2).some((p) => digitCount(p.answer) > digitCount(p.left))).toBe(true);
+  });
+});
