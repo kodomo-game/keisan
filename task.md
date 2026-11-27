@@ -6,7 +6,7 @@
 ## Phase 1: MVP (Minimum Viable Product)
 スマホのブラウザで「計算の種類を選ぶ → レベルを選ぶ → 問題に答える → ポイントが貯まる」が一通り動き、ポイントが保存される状態を目指す。
 
-- [ ] 1. 🔴 開発環境を作る
+- [x] 1. ✅️ 開発環境を作る
   - Vite の React + TypeScript テンプレートでプロジェクトを作成する（`npm create vite@latest`）
   - `tsconfig.json` を `strict: true` にする
   - Vitest・@testing-library/react・@testing-library/jest-dom・jsdom を入れ、`vite.config.ts` にテスト設定（`environment: 'jsdom'`）を追加する
