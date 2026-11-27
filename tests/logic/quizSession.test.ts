@@ -111,3 +111,25 @@ describe('nextProblem', () => {
     expect(next).toMatchObject({ input: '', mistakes: 0, status: 'answering', lastWasWrong: false });
   });
 });
+
+describe('出題で例外が起きたとき', () => {
+  // いつも同じ値を返す乱数では、レベル3のひきざんは答え0の問題しか作れず、作り直しの上限で例外になる
+  const stuckRng = () => 0.99999;
+
+  it('問題を作る部品そのものは例外を投げる（前提の確認）', async () => {
+    const { generateProblem } = await import('../../src/logic/problemGenerator');
+    expect(() => generateProblem('sub', 3, stuckRng)).toThrow();
+  });
+
+  it('startQuiz は別の乱数で作り直して、正しい問題を返す', () => {
+    const s = startQuiz('sub', 3, stuckRng);
+    expect(s.problem.level).toBe(3);
+    expect(s.problem.answer).toBeGreaterThanOrEqual(1);
+    expect(s.problem.left - s.problem.right).toBe(s.problem.answer);
+  });
+
+  it('nextProblem も同じように作り直す', () => {
+    const s = nextProblem(stateWith({ operation: 'sub', level: 3, left: 650, right: 230, answer: 420 }), stuckRng);
+    expect(s.problem.answer).toBeGreaterThanOrEqual(1);
+  });
+});

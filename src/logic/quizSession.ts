@@ -1,11 +1,21 @@
 import { MAX_MISTAKES } from './constants';
 import { generateProblem, getLevelDefinition } from './problemGenerator';
 import { defaultRng } from './rng';
-import type { Level, Operation, QuizState, Rng, SubmitResult } from './types';
+import type { Level, Operation, Problem, QuizState, Rng, SubmitResult } from './types';
+
+/** 問題を作る。万一作れなかったら（設計上は起きない）、標準の乱数で作り直す */
+function safeGenerate(operation: Operation, level: Level, rng: Rng): Problem {
+  try {
+    return generateProblem(operation, level, rng);
+  } catch (error) {
+    console.error(error);
+    return generateProblem(operation, level, defaultRng);
+  }
+}
 
 export function startQuiz(operation: Operation, level: Level, rng: Rng = defaultRng): QuizState {
   return {
-    problem: generateProblem(operation, level, rng),
+    problem: safeGenerate(operation, level, rng),
     input: '',
     mistakes: 0,
     status: 'answering',
