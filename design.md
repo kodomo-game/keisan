@@ -1,0 +1,397 @@
+# Design Document
+
+## Overview
+スマートフォンとiPadのブラウザで動作する、サーバー不要のシングルページWebアプリ（PWA）として構築する。出題・正誤判定・ポイント管理などのロジックは画面から独立した純粋なTypeScriptモジュールとし、React製の画面がそれらを呼び出す。データ（ポイント）は端末のlocalStorageにのみ保存し、静的ファイルとしてHTTPS配信することで「ホーム画面に追加」とオフライン動作に対応する。
+
+### 技術スタック
+| 用途 | 採用技術 | 備考 |
+|---|---|---|
+| 言語 | TypeScript 5系 | `strict` モード |
+| 画面 | React 18系 | 画面遷移はルーターを使わず、アプリ内の状態で切り替える |
+| ビルド・開発サーバー | Vite 6系 | `npm run dev` で起動。同じWi-Fi内のスマホから確認できるよう `--host` を付ける |
+| テスト | Vitest 3系 + @testing-library/react + jsdom | `npm test` で実行 |
+| PWA | vite-plugin-pwa（Workbox） | マニフェスト生成、Service Workerによるオフライン対応 |
+| スタイル | プレーンCSS（CSS Modules） | 外部UIライブラリは使わない |
+| 配信 | GitHub Pages（GitHub Actionsで自動デプロイ） | 無料・HTTPS対応。PWAにはHTTPSが必須 |
+
+※ 具体的なバージョンは環境構築タスクでインストールした時点のものを `package.json` に固定し、以後はユーザーの合意なしに変更しない。
+
+## Architecture
+### High-Level Architecture
+```mermaid
+graph TD
+    User[子供 / 保護者<br/>スマホ・iPad] -->|タップ| UI
+
+    subgraph UI[画面層 React]
+        App[App<br/>画面の切り替え・全体状態]
+        StartScreen[StartScreen<br/>たしざん/ひきざん選択]
+        LevelScreen[LevelSelectScreen<br/>レベル選択・ポイント表示]
+        QuizScreen[QuizScreen<br/>問題・数字パッド・判定表示]
+        RewardScreen[RewardGameScreen<br/>えあわせゲーム]
+        SettingsScreen[SettingsScreen<br/>ポイントリセット]
+        NumberPad[NumberPad]
+        PointGauge[PointGauge]
+    end
+
+    subgraph Logic[ロジック層 純粋なTypeScript]
+        Generator[ProblemGenerator<br/>レベル別の出題規則]
+        Session[QuizSession<br/>回答・判定・3回ミス処理]
+        Points[PointService<br/>加算・20pt消費]
+        Memory[MemoryGame<br/>カード配置・めくり・判定]
+        Rng[Rng<br/>乱数の元 差し替え可能]
+    end
+
+    subgraph Infra[基盤層]
+        Storage[PointStorage<br/>localStorageの読み書き]
+        SW[Service Worker<br/>オフラインキャッシュ]
+    end
+
+    App --> StartScreen & LevelScreen & QuizScreen & RewardScreen & SettingsScreen
+    QuizScreen --> NumberPad
+    LevelScreen --> PointGauge
+    QuizScreen --> PointGauge
+    QuizScreen --> Session
+    Session --> Generator
+    Generator --> Rng
+    Memory --> Rng
+    RewardScreen --> Memory
+    App --> Points
+    Points --> Storage
+    Storage --> LS[(localStorage)]
+    SW -.->|アプリ本体をキャッシュ| UI
+```
+
+### System Components
+| コンポーネント | 層 | 説明 |
+|---|---|---|
+| Rng | ロジック | 0以上1未満の乱数を返す関数。本番は `Math.random`、テストでは種（シード）付きの乱数に差し替える |
+| ProblemGenerator | ロジック | 計算の種類とレベルを受け取り、条件を満たす問題を1問作る |
+| QuizSession | ロジック | 1問ごとの回答状況（ミス回数、正解・答え表示）を管理し、正誤を判定する |
+| PointService | ロジック | ポイントの加算、ごほうびゲームの可否判定と20ポイント消費、リセットを行う |
+| MemoryGame | ロジック | えあわせゲームのカード配置、めくる操作、ペア判定、クリア判定を行う |
+| PointStorage | 基盤 | ポイントをlocalStorageに保存・読み込みする。使えない環境では端末メモリ上で代用する |
+| Service Worker | 基盤 | vite-plugin-pwaが生成。アプリのファイルをキャッシュし、オフラインで起動できるようにする |
+| App | 画面 | 現在の画面・計算の種類・レベル・ポイントを持ち、各画面を切り替える |
+| 各Screen / NumberPad / PointGauge | 画面 | 表示と操作の受付だけを担当し、判断はロジック層に任せる |
+
+## Components and Interfaces
+### Core Interfaces
+```typescript
+/** 計算の種類 */
+export type Operation = 'add' | 'sub';
+
+/** レベル（1〜7） */
+export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** 乱数の元：0以上1未満の数を返す */
+export type Rng = () => number;
+
+/** 1問分の問題 */
+export interface Problem {
+  operation: Operation;
+  level: Level;
+  /** 左の数（引き算では引かれる数） */
+  left: number;
+  /** 右の数（引き算では引く数） */
+  right: number;
+  /** 正しい答え */
+  answer: number;
+}
+
+/** レベルごとの表示情報と出題規則 */
+export interface LevelDefinition {
+  level: Level;
+  /** レベル選択ボタンに出す例（例：「20+30」） */
+  example: Record<Operation, string>;
+  /** 正解1問でもらえるポイント（= レベルの数） */
+  points: number;
+  /** 答えの最大桁数（入力欄の文字数制限に使う） */
+  maxAnswerDigits: Record<Operation, number>;
+  /** 問題を1問作る */
+  generate(operation: Operation, rng: Rng): Problem;
+}
+
+/** 1問に対する回答状況 */
+export type AttemptStatus =
+  | 'answering'  // 回答中
+  | 'correct'    // 正解した
+  | 'revealed';  // 3回間違えて答えを表示した
+
+export interface QuizState {
+  problem: Problem;
+  /** 入力中の文字列（数字のみ） */
+  input: string;
+  /** この問題で間違えた回数（0〜3） */
+  mistakes: number;
+  status: AttemptStatus;
+  /** 直前の回答が不正解だったか（「おしい！」表示用） */
+  lastWasWrong: boolean;
+}
+
+/** 回答した結果 */
+export interface SubmitResult {
+  state: QuizState;
+  /** 今回の回答でもらえたポイント（なければ0） */
+  earnedPoints: number;
+}
+
+/** 保存するデータ */
+export interface SavedData {
+  /** データ形式の版（将来の変更に備える） */
+  version: 1;
+  points: number;
+}
+
+/** えあわせゲームのカード */
+export interface MemoryCard {
+  id: number;
+  /** 絵柄（絵文字） */
+  symbol: string;
+  isFaceUp: boolean;
+  isMatched: boolean;
+}
+
+export interface MemoryGameState {
+  cards: MemoryCard[];
+  /** めくっている途中のカードのid（0〜2枚） */
+  flippedIds: number[];
+  /** めくった回数（2枚めくって1手） */
+  moves: number;
+  isCleared: boolean;
+}
+
+/** 画面の種類 */
+export type Screen = 'start' | 'level' | 'quiz' | 'reward' | 'settings';
+```
+
+### 定数
+```typescript
+export const MAX_MISTAKES = 3;          // 3回間違えると答えを表示
+export const REWARD_COST = 20;          // ごほうびゲーム1回のポイント
+export const MEMORY_PAIRS = 8;          // えあわせのペア数（16枚）
+export const MEMORY_SYMBOLS = ['🍎', '🐶', '🚗', '⭐', '🐱', '🌻', '🍙', '🐟'];
+export const STORAGE_KEY = 'keisan:v1';
+```
+
+### Rng
+**Responsibilities:**
+- 出題とカード配置に使う乱数を一か所から提供し、テストで結果を再現できるようにする。
+
+**Key Methods:**
+- `defaultRng: Rng` — `Math.random` をそのまま使う。
+- `createSeededRng(seed: number): Rng` — 種から同じ並びの乱数を作る（mulberry32方式）。テスト専用。
+- `randomInt(rng: Rng, min: number, max: number): number` — min以上max以下の整数を返す補助関数。
+
+### ProblemGenerator
+**Responsibilities:**
+- レベル1〜7それぞれの出題規則（requirements.md 要件3〜7）を `LevelDefinition` として持つ。
+- 引き算の答えが負にならないこと、レベル2以上では答えが1以上になることを保証する。
+- 新しいレベルを追加するときは、`LEVELS` に定義を1つ追加するだけで済むようにする（要件17）。
+
+**Key Methods:**
+- `generateProblem(operation: Operation, level: Level, rng?: Rng): Problem`
+- `getLevelDefinition(level: Level): LevelDefinition`
+- `LEVELS: readonly LevelDefinition[]`
+
+**レベルごとの作り方（記号：`d` = 桁数、`p = 10^(d-1)`、`x₁` = 一番上の桁、`x₂` = 2番目の桁）**
+
+試しに作って条件に合わなければ作り直す方式ではなく、条件を満たす数字を直接選ぶ方式を基本とする。これにより、作り直しが止まらない心配をなくす。
+
+| レベル | たしざん | ひきざん |
+|---|---|---|
+| 1 | `a, b ∈ [1,9]` | `a ∈ [1,9]`, `b ∈ [1,a]`（答え0〜8） |
+| 2 | `d ∈ [2,5]`, `x, y ∈ [1,9]`, `a = x·p`, `b = y·p` | `d ∈ [2,5]`, `x ∈ [2,9]`, `y ∈ [1,x-1]`, `a = x·p`, `b = y·p` |
+| 3 | `d ∈ [2,5]`, `a₁ ∈ [1,8]`, `b₁ ∈ [1,9-a₁]`, `a₂ ∈ [0,9]`, `b₂ ∈ [0,9-a₂]`, `a = (10a₁+a₂)·p/10` | `d ∈ [2,5]`, `a₁ ∈ [1,9]`, `b₁ ∈ [1,a₁]`, `a₂ ∈ [0,9]`, `b₂ ∈ [0,a₂]`。`a = b`（答え0）のときは選び直す |
+| 4 | `d ∈ [2,5]`, `a₁, b₁ ∈ [1,9]`, `a₂, b₂ ∈ [0,9]` を選び、`a₁+b₁ ≥ 10` または `a₂+b₂ ≥ 10` のときだけ採用（条件を満たす確率が高いので選び直しは少ない） | `d ∈ [2,5]`, `a₁ ∈ [2,9]`, `b₁ ∈ [1,a₁-1]`, `a₂ ∈ [0,8]`, `b₂ ∈ [a₂+1,9]`（2番目の桁で必ず繰り下がり、答えは必ず1以上） |
+| 5〜7 | `d = 3,4,5`, `a, b ∈ [10^(d-1), 10^d − 1]` | 同じ範囲から2つ選び、`a = b` なら選び直す。大きい方を `left` にする |
+
+- 上の表で「選び直す」場合は、最大1000回で打ち切って例外を投げる。テストで、実際には打ち切りが起きないことを確認する。
+- レベル4のひきざんでは、一番上の桁で繰り下がると答えが負になるため、繰り下がりは2番目の桁だけで起こる。
+
+**答えの最大桁数（`maxAnswerDigits`）**
+
+| レベル | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| たしざん | 2 | 6 | 5 | 6 | 4 | 5 | 6 |
+| ひきざん | 1 | 5 | 5 | 5 | 3 | 4 | 5 |
+
+### QuizSession
+**Responsibilities:**
+- 1問ごとの入力・判定・ミス回数を管理する（要件8, 9）。
+- 状態を直接書き換えず、常に新しい状態を返す（React の `useReducer` から使いやすくするため）。
+
+**Key Methods:**
+- `startQuiz(operation: Operation, level: Level, rng?: Rng): QuizState`
+- `inputDigit(state: QuizState, digit: number): QuizState` — 最大桁数を超える入力や、先頭の余分な0（例：「05」）は受け付けない。
+- `deleteDigit(state: QuizState): QuizState`
+- `submitAnswer(state: QuizState): SubmitResult` — 入力が空なら何もしない。正解なら `status: 'correct'` とし、`earnedPoints` にレベルの数を入れる。不正解なら `mistakes` を1増やし、3回目なら `status: 'revealed'`（ポイント0）とする。
+- `nextProblem(state: QuizState, rng?: Rng): QuizState` — 同じ種類・同じレベルで新しい問題にする。
+
+### PointService
+**Responsibilities:**
+- ポイントの加算・消費・リセットを一か所で行い、変更のたびに保存する（要件10, 11, 15）。
+
+**Key Methods:**
+- `loadPoints(storage: PointStorage): number`
+- `addPoints(current: number, earned: number): number`
+- `canPlayReward(points: number): boolean` — `points >= REWARD_COST`
+- `consumeRewardCost(points: number): number` — 20未満で呼ばれたらエラー。20引いた値を返す。
+- `pointsUntilReward(points: number): number` — 「あと○ポイント」表示用。20以上なら0。
+- `resetPoints(): number` — 0を返す。
+
+### PointStorage
+**Responsibilities:**
+- `SavedData` をJSON文字列にしてlocalStorageに読み書きする（要件10-4, 14-3）。
+- localStorageが使えない、または保存データが壊れている場合でもアプリが止まらないようにする。
+- 起動時に `navigator.storage.persist()` を呼び、ブラウザに保存データを消さないよう依頼する（対応している環境のみ）。
+
+**Key Methods:**
+- `createPointStorage(backend?: Storage): PointStorage` — 引数でlocalStorageを差し替えられる（テスト用）。
+- `load(): SavedData` — データがない・壊れている・形式が違う場合は `{ version: 1, points: 0 }` を返す。
+- `save(data: SavedData): boolean` — 書き込みに失敗したら `false` を返し、以後は端末メモリ上で保持する。
+- `isPersistent(): boolean` — 端末内に保存できているか（画面に注意を出すかどうかに使う）。
+
+### MemoryGame
+**Responsibilities:**
+- 8種類の絵柄を2枚ずつ、計16枚のカードをシャッフルして並べる（要件11）。
+- 2枚めくったときの一致判定、全ペア一致でのクリア判定を行う。
+
+**Key Methods:**
+- `createMemoryGame(rng?: Rng): MemoryGameState` — Fisher–Yates法でシャッフルする。
+- `flipCard(state: MemoryGameState, cardId: number): MemoryGameState` — すでに表のカード・そろったカード・3枚目はめくれない。2枚目をめくったら `moves` を1増やし、一致すれば `isMatched` にする。
+- `resolveMismatch(state: MemoryGameState): MemoryGameState` — 一致しなかった2枚を裏に戻す。画面側で約1秒待ってから呼ぶ。
+- `isCleared(state: MemoryGameState): boolean`
+
+### App（画面全体）
+**Responsibilities:**
+- 現在の画面（`Screen`）、選んだ計算の種類・レベル、ポイントを `useReducer` で管理する。
+- ポイントが変わったら `PointStorage.save` を呼ぶ。
+- ごほうびゲーム開始前に確認ダイアログを出し、「はい」でポイントを20消費して画面を切り替える。
+
+**Key Methods（reducerのアクション）:**
+- `SELECT_OPERATION`, `SELECT_LEVEL`, `EARN_POINTS`, `START_REWARD`, `BACK_TO_LEVEL`, `BACK_TO_START`, `OPEN_SETTINGS`, `RESET_POINTS`
+
+### StartScreen / LevelSelectScreen / QuizScreen / RewardGameScreen / SettingsScreen
+**Responsibilities:**
+- StartScreen：「たしざん」「ひきざん」の大きなボタン2つ。設定への入り口は右下に小さく置く（要件1, 15）。
+- LevelSelectScreen：レベル1〜7のボタン（例とポイント数を表示）、ポイントゲージ、ごほうびゲームボタン（要件2, 10, 11）。
+- QuizScreen：問題を1行で表示、入力欄（文字入力キーボードを出さないよう、`<input>` ではなく表示専用の要素にする）、NumberPad、正解・不正解・答えの表示、「つぎのもんだい」「もどる」ボタン（要件8, 9）。
+- RewardGameScreen：4列×4行のカード、手数、クリア表示、「けいさんにもどる」ボタン（要件11）。
+- SettingsScreen：「ポイントをリセット」ボタンと確認（要件15）。
+
+**Key Methods:**
+- 各画面は `props` で状態と操作用の関数を受け取るだけとし、ロジックを持たない。
+
+### NumberPad / PointGauge
+**Responsibilities:**
+- NumberPad：3列×4行（1〜9、けす、0、こたえる）。各ボタンは縦横56px以上。押したら即座に反応する（要件8, 12, 13）。
+- PointGauge：「いま ○ポイント」と、20ポイントまでの進み具合を棒で表示する。20以上のときは満タン表示にする（要件10）。
+
+### スマホ・iPad対応（要件12, 18）
+- `index.html` の viewport を `width=device-width, initial-scale=1, viewport-fit=cover` とし、iPhoneのノッチ部分は `env(safe-area-inset-*)` で余白を取る。
+- ボタンに `touch-action: manipulation`（ダブルタップでの拡大を防ぐ）と `user-select: none`（文字選択を防ぐ）を指定する。
+- 文字の大きさは `clamp()` で画面幅に合わせて変え、5桁どうしの問題（例：`23456 + 23456 = ?`）が幅360pxでも1行に収まるようにする。
+- 縦向きでは上下に、横向き（iPad）では問題と数字パッドを左右に並べる（CSSメディアクエリ `orientation`）。
+- PWAのマニフェスト：`name: "けいさん"`, `display: "standalone"`, アイコン 192px・512px。iOS向けに `apple-touch-icon`（180px）と `apple-mobile-web-app-capable` を設定する。
+
+## Data Models
+### Database Schema
+データベースは使わない（サーバーを持たないため）。代わりに、端末のlocalStorageに次の1件だけを保存する。
+
+| キー | 値（JSON） | 例 |
+|---|---|---|
+| `keisan:v1` | `SavedData` | `{"version":1,"points":27}` |
+
+- 読み込み時に `version === 1` かつ `points` が0以上の整数であることを確認し、違えば0ポイントとして扱う。
+- 将来データ形式を変えるときは `version` を上げ、古い形式からの変換処理を `PointStorage` に追加する。
+- **iPhone・iPadの注意点**：Safariは、しばらく開かれていないサイトのデータを消すことがある。ホーム画面に追加して使うと消えにくいため、保護者にはホーム画面への追加をすすめる（README に記載）。
+
+### File Storage Structure
+```
+keisan/
+├── index.html                  # viewport・iOS用metaタグ
+├── package.json
+├── tsconfig.json
+├── vite.config.ts              # vite-plugin-pwa・Vitestの設定
+├── public/
+│   └── icons/                  # PWAアイコン（180, 192, 512px）
+├── src/
+│   ├── main.tsx                # 起動処理・Service Worker登録
+│   ├── App.tsx                 # 画面切り替えと全体状態
+│   ├── app/
+│   │   └── appReducer.ts       # Appのreducerとアクション
+│   ├── logic/                  # 画面に依存しない純粋なロジック
+│   │   ├── types.ts            # Core Interfaces
+│   │   ├── constants.ts
+│   │   ├── rng.ts
+│   │   ├── levels.ts           # LEVELS（レベル1〜7の定義）
+│   │   ├── problemGenerator.ts
+│   │   ├── quizSession.ts
+│   │   ├── pointService.ts
+│   │   └── memoryGame.ts
+│   ├── storage/
+│   │   └── pointStorage.ts
+│   ├── screens/
+│   │   ├── StartScreen.tsx
+│   │   ├── LevelSelectScreen.tsx
+│   │   ├── QuizScreen.tsx
+│   │   ├── RewardGameScreen.tsx
+│   │   └── SettingsScreen.tsx
+│   ├── components/
+│   │   ├── NumberPad.tsx
+│   │   ├── PointGauge.tsx
+│   │   └── ConfirmDialog.tsx
+│   └── styles/
+│       └── global.css
+├── tests/                      # src と同じ構成でテストを置く
+│   ├── logic/
+│   ├── storage/
+│   └── screens/
+└── .github/workflows/
+    └── deploy.yml              # GitHub Pagesへの自動デプロイ
+```
+
+## Error Handling
+| 場面 | 起こりうること | 対処 |
+|---|---|---|
+| ポイントの読み込み | localStorageが使えない（プライベートブラウズなど）、データが壊れている | 0ポイントで始め、アプリは止めない。保存できない場合は設定画面に「このままでは ポイントが のこりません」と表示する |
+| ポイントの保存 | 容量不足・書き込み禁止 | `save` が `false` を返し、端末メモリ上で保持を続ける。画面は止めない |
+| 出題 | 選び直しが1000回を超える（設計上は起きない） | 例外を投げ、画面側でつかまえて同じレベルの問題を作り直す。テストで起きないことを確認する |
+| 答えの入力 | 数字以外、桁数オーバー、先頭の余分な0 | 数字パッドしかないため数字以外は入らない。桁数オーバーと先頭0は `inputDigit` で無視する |
+| ボタンの連打 | 「こたえる」の二重送信、カードの3枚めくり | 正解・答え表示のあとは `submitAnswer` を受け付けない。カードは2枚めくった時点で、裏に戻すまで次をめくれない |
+| ごほうびゲーム | 20ポイント未満で開始操作 | ボタンを押せなくする。`consumeRewardCost` でも確認してエラーにする |
+| 画面の予期しないエラー | Reactの表示中のエラー | 全体をエラーバウンダリで囲み、「もういちど ひらいてね」と「さいしょから」ボタンを表示する。ポイントは消さない |
+| アプリの更新 | 古い版がキャッシュに残る | vite-plugin-pwa の `registerType: 'autoUpdate'` で、次に起動したときに新しい版を使う |
+
+## Testing Strategy
+### 単体テスト（Vitest）
+- **ProblemGenerator**：各レベル×たしざん/ひきざんの14通りそれぞれで、シード付き乱数を使って1000問以上作り、すべてが次を満たすことを確認する（要件16）。
+  - 2つの数の桁数・形（一番上の桁だけ0以外、上2桁だけ0以外など）
+  - `answer` が正しいこと（`left ± right`）
+  - ひきざんの答えが0以上（レベル2以上は1以上）
+  - レベル3：繰り上がり・繰り下がりがない／レベル4：少なくとも1回ある
+  - 答えの桁数が `maxAnswerDigits` 以下
+  - レベル2〜4で2〜5桁がすべて出題されること（偏りがないこと）
+- **QuizSession**：正解でポイントがレベルと同じ数になる、1〜2回ミスのあとに正解しても満額、3回ミスで答え表示・0ポイント、空の入力・桁数オーバー・先頭0の扱い。
+- **PointService**：加算、20ポイントちょうど・超え・未満での可否判定、消費後の繰り越し（27→7）。
+- **PointStorage**：差し替えたStorageで保存・読み込みできる、壊れたJSON・負の値・別の版のデータは0になる、書き込み失敗時に止まらない。
+- **MemoryGame**：16枚・8ペアで各絵柄がちょうど2枚、一致・不一致・3枚目を拒否・クリア判定、同じシードで同じ並びになる。
+
+### 結合テスト（Vitest + @testing-library/react）
+- たしざん選択 → レベル選択 → 数字パッドで回答 → 正解表示 → ポイント増加 → 「つぎのもんだい」までの一連の流れ。
+- 3回間違えて答えが表示される流れ。
+- 20ポイント貯めてごほうびゲームを開始 → 確認 → ポイントが20減る → ゲームをクリア → レベル選択へ戻る流れ。
+- 画面を作り直しても（再読み込み相当）ポイントが残っていること。
+- ポイントリセットの確認で「いいえ」を選ぶと消えないこと。
+
+### パフォーマンステスト
+- サーバーを持たないため負荷テストは行わない。代わりに次を確認する。
+  - 本番ビルドのJavaScript合計が圧縮後200KB以下（ビルド時にサイズを確認）。
+  - 問題生成1万問が100ミリ秒以内に終わる（単体テストで計測）。
+  - Chrome の Lighthouse で、モバイル表示の Performance・Accessibility・PWA の評価を確認する。
+
+### 実機確認（手動）
+- 自動テストでは確認できない次の点は、iPhone（Safari）・iPad（Safari）で手動確認する。開発中は `npm run dev -- --host` で、同じWi-Fiにつないだ端末から確認する。
+  - ホーム画面に追加して全画面で起動する、オフラインでも起動する
+  - ダブルタップで拡大しない、文字入力キーボードが出ない
+  - 縦向き・横向きでレイアウトが崩れない、5桁の問題が1行に収まる
