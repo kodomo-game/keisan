@@ -28,8 +28,10 @@
 }
 
 .backButton {
+  flex-shrink: 0;
   min-height: 44px;
   padding: 0 16px;
+  white-space: nowrap;
   border: 2px solid var(--key-shadow);
   border-radius: 22px;
   background: var(--key-bg);
@@ -336,6 +338,161 @@
   color: var(--wrong);
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+/* だれが つかう？ 画面 */
+.profileList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.profileButton {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 8px 20px;
+  border: none;
+  border-radius: 20px;
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: 0 4px 0 var(--key-shadow);
+  text-align: left;
+}
+
+.profileButton:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--key-shadow);
+}
+
+.profileIcon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.profileName {
+  overflow: hidden;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addProfileButton {
+  min-height: 60px;
+  border: 2px dashed var(--key-shadow);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--sub-text);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* なまえを つくる・かえる 画面 */
+.editHeading {
+  margin: 0;
+  /* 「もどる」と並べても、スマホの幅で1行に収まる大きさにする */
+  font-size: clamp(1.1rem, 5vw, 1.8rem);
+  white-space: nowrap;
+}
+
+.profileForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.fieldLabel {
+  margin: 8px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.nameInput {
+  min-height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--key-shadow);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--text);
+  font-family: inherit;
+  /* 16px 未満だと、iPhone で入力するときに画面が拡大されてしまう */
+  font-size: 1.5rem;
+  /* 画面全体は文字選択できないようにしているが、入力欄では文字を入力・選択できるようにする */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.nameInput:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.nameError {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--wrong);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.iconButton {
+  min-height: 64px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: 0 3px 0 var(--key-shadow);
+  font-size: 2rem;
+}
+
+.iconButton[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: #e6f0fc;
+}
+
+.saveButton {
+  min-height: 64px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 20px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  box-shadow: 0 5px 0 var(--primary-dark);
+}
+
+.saveButton:disabled {
+  background: #a9a9a9;
+  box-shadow: none;
+}
+
+/* スタート画面の、いま選んでいるなまえ */
+.currentProfile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.currentProfileName {
+  overflow: hidden;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 横向き（iPad の横向き・スマホの横向き）：問題と数字パッドを左右に並べる */

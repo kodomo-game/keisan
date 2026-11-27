@@ -3,15 +3,28 @@ import { SettingsScreen } from '../../src/screens/SettingsScreen';
 import { StartScreen } from '../../src/screens/StartScreen';
 
 function setup(isPersistent = true) {
-  const handlers = { onReset: vi.fn(), onBack: vi.fn() };
-  render(<SettingsScreen points={15} isPersistent={isPersistent} {...handlers} />);
+  const handlers = { onReset: vi.fn(), onBack: vi.fn(), onEditProfile: vi.fn(), onDeleteProfile: vi.fn() };
+  render(
+    <SettingsScreen
+      profile={{ id: 1, name: 'たろう', icon: '🐶', points: 15 }}
+      isPersistent={isPersistent}
+      {...handlers}
+    />,
+  );
   return handlers;
 }
 
 describe('SettingsScreen', () => {
   it('スタート画面の小さなボタンから設定を開ける', () => {
     const onOpenSettings = vi.fn();
-    render(<StartScreen onSelectOperation={vi.fn()} onOpenSettings={onOpenSettings} />);
+    render(
+      <StartScreen
+        profile={{ name: 'たろう', icon: '🐶' }}
+        onSelectOperation={vi.fn()}
+        onOpenSettings={onOpenSettings}
+        onSwitchProfile={vi.fn()}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'せってい' }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
@@ -39,6 +52,36 @@ describe('SettingsScreen', () => {
   it('保存できる環境では注意は出ない', () => {
     setup(true);
     expect(screen.queryByText(/このままでは ポイントが のこりません/)).not.toBeInTheDocument();
+  });
+
+  it('いまのなまえとポイントが出る', () => {
+    setup();
+    expect(screen.getByText(/たろう/)).toBeInTheDocument();
+    expect(screen.getByText('いまの ポイント：15')).toBeInTheDocument();
+  });
+
+  it('「なまえを かえる」で onEditProfile', () => {
+    const h = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'なまえを かえる' }));
+    expect(h.onEditProfile).toHaveBeenCalled();
+  });
+
+  it('「なまえを けす」の確認で「はい」なら onDeleteProfile', () => {
+    const h = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'なまえを けす' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('たろう を けす？');
+    expect(screen.getByRole('dialog')).toHaveTextContent('ポイントも きえます');
+    fireEvent.click(screen.getByRole('button', { name: 'はい' }));
+    expect(h.onDeleteProfile).toHaveBeenCalledTimes(1);
+    expect(h.onReset).not.toHaveBeenCalled();
+  });
+
+  it('「なまえを けす」の確認で「いいえ」なら何もしない', () => {
+    const h = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'なまえを けす' }));
+    fireEvent.click(screen.getByRole('button', { name: 'いいえ' }));
+    expect(h.onDeleteProfile).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('「もどる」で戻れる', () => {

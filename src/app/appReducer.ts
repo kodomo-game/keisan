@@ -1,11 +1,25 @@
 import { addPoints, canPlayReward, consumeRewardCost, resetPoints } from '../logic/pointService';
-import type { Level, Operation, Screen } from '../logic/types';
+import {
+  addProfile,
+  canAddProfile,
+  deleteProfile,
+  findProfile,
+  updateProfile,
+  updateProfilePoints,
+  validateName,
+} from '../logic/profileService';
+import type { Level, Operation, Profile, SavedData, Screen } from '../logic/types';
 
 export interface AppState {
   screen: Screen;
   operation: Operation | null;
   level: Level | null;
-  points: number;
+  /** 保存データ（なまえとポイント） */
+  data: SavedData;
+  /** いま選んでいるなまえ */
+  currentId: number | null;
+  /** なまえを作る・かえる画面で変えているなまえ（新しく作るときは null） */
+  editingId: number | null;
 }
 
 export type AppAction =
@@ -16,10 +30,47 @@ export type AppAction =
   | { type: 'BACK_TO_START' }
   | { type: 'START_REWARD' }
   | { type: 'OPEN_SETTINGS' }
-  | { type: 'RESET_POINTS' };
+  | { type: 'RESET_POINTS' }
+  | { type: 'SELECT_PROFILE'; id: number }
+  | { type: 'SWITCH_PROFILE' }
+  | { type: 'OPEN_NEW_PROFILE' }
+  | { type: 'OPEN_EDIT_PROFILE' }
+  | { type: 'SAVE_PROFILE'; name: string; icon: string }
+  | { type: 'CANCEL_EDIT_PROFILE' }
+  | { type: 'DELETE_PROFILE' };
 
-export function initialAppState(points: number): AppState {
-  return { screen: 'start', operation: null, level: null, points };
+/** なまえの数で、最初に出す画面を決める（起動時と、なまえを消したあと） */
+export function initialAppState(data: SavedData): AppState {
+  const base = { operation: null, level: null, data, editingId: null };
+  switch (data.profiles.length) {
+    case 0:
+      return { ...base, screen: 'profileEdit', currentId: null };
+    case 1:
+      return { ...base, screen: 'start', currentId: data.profiles[0].id };
+    default:
+      return { ...base, screen: 'profiles', currentId: null };
+  }
+}
+
+export function currentProfile(state: AppState): Profile | undefined {
+  return state.currentId === null ? undefined : findProfile(state.data, state.currentId);
+}
+
+/** いま選んでいるなまえのポイントを書き換える。選んでいなければ何もしない */
+function updateCurrentPoints(state: AppState, update: (points: number) => number): AppState {
+  if (!currentProfile(state) || state.currentId === null) return state;
+  return { ...state, data: updateProfilePoints(state.data, state.currentId, update) };
+}
+
+function saveProfile(state: AppState, name: string, icon: string): AppState {
+  if (validateName(name) !== null) return state;
+  if (state.editingId === null) {
+    if (!canAddProfile(state.data)) return state;
+    const { data, id } = addProfile(state.data, name, icon);
+    return { ...state, data, currentId: id, screen: 'start', operation: null, level: null };
+  }
+  const data = updateProfile(state.data, state.editingId, name, icon);
+  return { ...state, data, editingId: null, screen: 'settings' };
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -30,18 +81,40 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       if (state.operation === null) return state;
       return { ...state, screen: 'quiz', level: action.level };
     case 'EARN_POINTS':
-      return { ...state, points: addPoints(state.points, action.points) };
+      return updateCurrentPoints(state, (points) => addPoints(points, action.points));
     case 'BACK_TO_LEVEL':
       if (state.operation === null) return state;
       return { ...state, screen: 'level', level: null };
     case 'BACK_TO_START':
-      return initialAppState(state.points);
-    case 'START_REWARD':
-      if (!canPlayReward(state.points)) return state;
-      return { ...state, screen: 'reward', points: consumeRewardCost(state.points) };
+      return { ...state, screen: 'start', operation: null, level: null };
+    case 'START_REWARD': {
+      const profile = currentProfile(state);
+      if (!profile || !canPlayReward(profile.points)) return state;
+      return { ...updateCurrentPoints(state, consumeRewardCost), screen: 'reward' };
+    }
     case 'OPEN_SETTINGS':
       return { ...state, screen: 'settings' };
     case 'RESET_POINTS':
-      return { ...state, points: resetPoints() };
+      return updateCurrentPoints(state, resetPoints);
+    case 'SELECT_PROFILE':
+      if (!findProfile(state.data, action.id)) return state;
+      return { ...state, screen: 'start', currentId: action.id, operation: null, level: null };
+    case 'SWITCH_PROFILE':
+      return { ...state, screen: 'profiles', currentId: null, operation: null, level: null };
+    case 'OPEN_NEW_PROFILE':
+      if (!canAddProfile(state.data)) return state;
+      return { ...state, screen: 'profileEdit', editingId: null };
+    case 'OPEN_EDIT_PROFILE':
+      if (!currentProfile(state)) return state;
+      return { ...state, screen: 'profileEdit', editingId: state.currentId };
+    case 'SAVE_PROFILE':
+      return saveProfile(state, action.name, action.icon);
+    case 'CANCEL_EDIT_PROFILE':
+      if (state.editingId !== null) return { ...state, screen: 'settings', editingId: null };
+      if (state.data.profiles.length === 0) return state;
+      return { ...state, screen: 'profiles' };
+    case 'DELETE_PROFILE':
+      if (state.currentId === null) return state;
+      return initialAppState(deleteProfile(state.data, state.currentId));
   }
 }

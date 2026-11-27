@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useReducer } from 'react';
-import { appReducer, initialAppState } from './app/appReducer';
+import { appReducer, currentProfile, initialAppState } from './app/appReducer';
+import { canAddProfile, findProfile, suggestIcon } from './logic/profileService';
 import { defaultRng } from './logic/rng';
 import type { Rng } from './logic/types';
 import { LevelSelectScreen } from './screens/LevelSelectScreen';
+import { ProfileEditScreen } from './screens/ProfileEditScreen';
+import { ProfileSelectScreen } from './screens/ProfileSelectScreen';
 import { QuizScreen } from './screens/QuizScreen';
 import { RewardGameScreen } from './screens/RewardGameScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -17,11 +20,40 @@ interface AppProps {
 
 export default function App({ storage: givenStorage, rng = defaultRng }: AppProps) {
   const storage = useMemo(() => givenStorage ?? createPointStorage(), [givenStorage]);
-  const [state, dispatch] = useReducer(appReducer, undefined, () => initialAppState(storage.load().points));
+  const [state, dispatch] = useReducer(appReducer, undefined, () => initialAppState(storage.load()));
 
   useEffect(() => {
-    storage.save({ version: 1, points: state.points });
-  }, [storage, state.points]);
+    storage.save(state.data);
+  }, [storage, state.data]);
+
+  if (state.screen === 'profileEdit') {
+    const editing = state.editingId === null ? undefined : findProfile(state.data, state.editingId);
+    return (
+      <ProfileEditScreen
+        // 作る・かえるを切り替えたとき、入力欄を初期値からやり直す
+        key={state.editingId ?? 'new'}
+        mode={editing ? 'edit' : 'create'}
+        initialName={editing?.name ?? ''}
+        initialIcon={editing?.icon ?? suggestIcon(state.data)}
+        canCancel={state.data.profiles.length > 0}
+        onSave={(name, icon) => dispatch({ type: 'SAVE_PROFILE', name, icon })}
+        onCancel={() => dispatch({ type: 'CANCEL_EDIT_PROFILE' })}
+      />
+    );
+  }
+
+  const profile = currentProfile(state);
+  if (!profile) {
+    // 「だれが つかう？」画面。なまえを選んでいないのに先の画面になったときも、ここに戻す
+    return (
+      <ProfileSelectScreen
+        profiles={state.data.profiles}
+        canAdd={canAddProfile(state.data)}
+        onSelect={(id) => dispatch({ type: 'SELECT_PROFILE', id })}
+        onAdd={() => dispatch({ type: 'OPEN_NEW_PROFILE' })}
+      />
+    );
+  }
 
   switch (state.screen) {
     case 'level':
@@ -29,7 +61,7 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
       return (
         <LevelSelectScreen
           operation={state.operation}
-          points={state.points}
+          points={profile.points}
           onSelectLevel={(level) => dispatch({ type: 'SELECT_LEVEL', level })}
           onBack={() => dispatch({ type: 'BACK_TO_START' })}
           onStartReward={() => dispatch({ type: 'START_REWARD' })}
@@ -41,7 +73,7 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
         <QuizScreen
           operation={state.operation}
           level={state.level}
-          points={state.points}
+          points={profile.points}
           rng={rng}
           onEarnPoints={(points) => dispatch({ type: 'EARN_POINTS', points })}
           onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
@@ -52,15 +84,19 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
     case 'settings':
       return (
         <SettingsScreen
-          points={state.points}
+          profile={profile}
           isPersistent={storage.isPersistent()}
           onReset={() => dispatch({ type: 'RESET_POINTS' })}
+          onEditProfile={() => dispatch({ type: 'OPEN_EDIT_PROFILE' })}
+          onDeleteProfile={() => dispatch({ type: 'DELETE_PROFILE' })}
           onBack={() => dispatch({ type: 'BACK_TO_START' })}
         />
       );
   }
   return (
     <StartScreen
+      profile={profile}
+      onSwitchProfile={() => dispatch({ type: 'SWITCH_PROFILE' })}
       onSelectOperation={(operation) => dispatch({ type: 'SELECT_OPERATION', operation })}
       onOpenSettings={() => dispatch({ type: 'OPEN_SETTINGS' })}
     />

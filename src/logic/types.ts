@@ -58,10 +58,34 @@ export interface SubmitResult {
 
 /** 保存するデータ */
 export interface SavedData {
-  /** データ形式の版（将来の変更に備える） */
+  /** データ形式の版（なまえ機能で 1 → 2 に上げた） */
+  version: 2;
+  /** 作った順に並べる（最大 MAX_PROFILES 件） */
+  profiles: Profile[];
+  /** 旧版（version 1）から引き継いだポイント。次に作ったなまえに渡して0にする */
+  carryOverPoints: number;
+}
+
+/** 旧版（なまえ機能の前）の保存データ。読み込みだけに使う */
+export interface LegacySavedData {
   version: 1;
   points: number;
 }
+
+/** なまえ（1人分） */
+export interface Profile {
+  /** 1以上の整数。端末内で重ならない */
+  id: number;
+  /** 1〜8文字（前後の空白は除いたもの） */
+  name: string;
+  /** PROFILE_ICONS のどれか */
+  icon: string;
+  /** このなまえのポイント（0以上の整数） */
+  points: number;
+}
+
+/** なまえの入力の間違い */
+export type NameError = 'empty' | 'tooLong';
 
 /** えあわせゲームのカード */
 export interface MemoryCard {
@@ -82,4 +106,4 @@ export interface MemoryGameState {
 }
 
 /** 画面の種類 */
-export type Screen = 'start' | 'level' | 'quiz' | 'reward' | 'settings';
+export type Screen = 'profiles' | 'profileEdit' | 'start' | 'level' | 'quiz' | 'reward' | 'settings';

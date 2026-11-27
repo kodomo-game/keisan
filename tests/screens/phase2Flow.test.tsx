@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '../../src/App';
 import { createSeededRng } from '../../src/logic/rng';
 import { MISMATCH_DELAY_MS } from '../../src/screens/RewardGameScreen';
-import { createPointStorage } from '../../src/storage/pointStorage';
+import { storageWithOneChild } from '../helpers/storage';
 
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole('button', { name }));
@@ -66,7 +66,7 @@ describe('Phase 2 の流れ', () => {
 
   it('20ポイント貯める → ごほうびゲーム → ポイントが20減る → クリア → レベル選択へ', () => {
     vi.useFakeTimers();
-    const storage = createPointStorage(null);
+    const storage = storageWithOneChild(0, null);
     render(<App storage={storage} rng={createSeededRng(21)} />);
     click(/たしざん/);
     click(/レベル7/);
@@ -80,7 +80,7 @@ describe('Phase 2 の流れ', () => {
     click(/ごほうびゲーム/);
     click('はい');
     expect(screen.getByRole('heading', { name: 'えあわせ' })).toBeInTheDocument();
-    expect(storage.load().points).toBe(1);
+    expect(storage.load().profiles[0].points).toBe(1);
 
     solveMemoryGame();
     expect(screen.getByText('クリア！')).toBeInTheDocument();
@@ -90,8 +90,7 @@ describe('Phase 2 の流れ', () => {
   });
 
   it('ポイントリセット：「いいえ」では消えず、「はい」で0になる', () => {
-    const storage = createPointStorage(null);
-    storage.save({ version: 1, points: 15 });
+    const storage = storageWithOneChild(15, null);
     render(<App storage={storage} />);
     click('せってい');
     click('ポイントをリセット');
@@ -100,7 +99,7 @@ describe('Phase 2 の流れ', () => {
     click('ポイントをリセット');
     click('はい');
     expect(screen.getByText('いまの ポイント：0')).toBeInTheDocument();
-    expect(storage.load().points).toBe(0);
+    expect(storage.load().profiles[0].points).toBe(0);
     click('もどる');
     click(/たしざん/);
     expect(screen.getByText('いま 0ポイント')).toBeInTheDocument();

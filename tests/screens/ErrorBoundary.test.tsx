@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ErrorBoundary } from '../../src/components/ErrorBoundary';
 import App from '../../src/App';
-import { createPointStorage } from '../../src/storage/pointStorage';
+import { storageWithOneChild } from '../helpers/storage';
 
 let shouldThrow = true;
 function Bomb() {
@@ -31,14 +31,13 @@ describe('ErrorBoundary', () => {
   });
 
   it('エラーが起きてもポイントは消えない', () => {
-    const storage = createPointStorage(null);
-    storage.save({ version: 1, points: 12 });
+    const storage = storageWithOneChild(12, null);
     render(
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>,
     );
-    expect(storage.load().points).toBe(12);
+    expect(storage.load().profiles[0].points).toBe(12);
     shouldThrow = false;
     fireEvent.click(screen.getByRole('button', { name: 'さいしょから' }));
     render(<App storage={storage} />);

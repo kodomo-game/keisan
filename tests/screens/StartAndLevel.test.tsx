@@ -3,12 +3,25 @@ import { StartScreen } from '../../src/screens/StartScreen';
 import { LevelSelectScreen } from '../../src/screens/LevelSelectScreen';
 
 describe('StartScreen', () => {
+  function setup() {
+    const handlers = { onSelectOperation: vi.fn(), onOpenSettings: vi.fn(), onSwitchProfile: vi.fn() };
+    render(<StartScreen profile={{ name: 'たろう', icon: '🐶' }} {...handlers} />);
+    return handlers;
+  }
+
   it('「たしざん」「ひきざん」で選んだ種類を返す', () => {
-    const onSelect = vi.fn();
-    render(<StartScreen onSelectOperation={onSelect} onOpenSettings={vi.fn()} />);
+    const h = setup();
     fireEvent.click(screen.getByRole('button', { name: /たしざん/ }));
     fireEvent.click(screen.getByRole('button', { name: /ひきざん/ }));
-    expect(onSelect.mock.calls).toEqual([['add'], ['sub']]);
+    expect(h.onSelectOperation.mock.calls).toEqual([['add'], ['sub']]);
+  });
+
+  it('いま選んでいるなまえとマークが出て、「かわる」で切り替えられる', () => {
+    const h = setup();
+    expect(screen.getByText('たろう')).toBeInTheDocument();
+    expect(screen.getByText('🐶')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'かわる' }));
+    expect(h.onSwitchProfile).toHaveBeenCalled();
   });
 });
 

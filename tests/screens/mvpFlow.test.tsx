@@ -2,20 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import App from '../../src/App';
 import { createSeededRng } from '../../src/logic/rng';
 import { createPointStorage } from '../../src/storage/pointStorage';
-
-function memoryBackend(): Storage {
-  const data = new Map<string, string>();
-  return {
-    get length() {
-      return data.size;
-    },
-    clear: () => data.clear(),
-    getItem: (k) => data.get(k) ?? null,
-    key: (i) => [...data.keys()][i] ?? null,
-    removeItem: (k) => void data.delete(k),
-    setItem: (k, v) => void data.set(k, String(v)),
-  };
-}
+import { memoryBackend, storageWithOneChild } from '../helpers/storage';
 
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole('button', { name }));
@@ -34,7 +21,7 @@ function answerWith(value: number) {
 
 describe('MVPの流れ', () => {
   it('たしざん → レベル選択 → 正解 → ポイント増加 → つぎのもんだい', () => {
-    render(<App storage={createPointStorage(memoryBackend())} rng={createSeededRng(3)} />);
+    render(<App storage={storageWithOneChild()} rng={createSeededRng(3)} />);
     click(/たしざん/);
     expect(screen.getByText('いま 0ポイント')).toBeInTheDocument();
     click(/レベル4/);
@@ -47,7 +34,7 @@ describe('MVPの流れ', () => {
   });
 
   it('ひきざんで3回まちがえると答えが出て、ポイントは増えない', () => {
-    render(<App storage={createPointStorage(memoryBackend())} rng={createSeededRng(4)} />);
+    render(<App storage={storageWithOneChild()} rng={createSeededRng(4)} />);
     click(/ひきざん/);
     click(/レベル1/);
     const answer = currentAnswer();
@@ -59,7 +46,7 @@ describe('MVPの流れ', () => {
 
   it('アプリを開き直してもポイントが残る', () => {
     const backend = memoryBackend();
-    render(<App storage={createPointStorage(backend)} rng={createSeededRng(5)} />);
+    render(<App storage={storageWithOneChild(0, backend)} rng={createSeededRng(5)} />);
     click(/たしざん/);
     click(/レベル7/);
     answerWith(currentAnswer());
@@ -71,7 +58,7 @@ describe('MVPの流れ', () => {
   });
 
   it('もどるボタンでレベル選択・スタート画面に戻れる', () => {
-    render(<App storage={createPointStorage(memoryBackend())} />);
+    render(<App storage={storageWithOneChild()} />);
     click(/たしざん/);
     click(/レベル1/);
     click('もどる');
