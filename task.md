@@ -153,7 +153,7 @@
   - `npm run build && npm run preview` で、マニフェストと Service Worker が出力されていることを確認する
   - _Requirements: 18, 13_
 
-- [ ] 25. 🔴 縦向き・横向きのレイアウトを仕上げる
+- [x] 25. ✅️ 縦向き・横向きのレイアウトを仕上げる
   - iPad の横向きでは問題と数字パッドを左右に並べる（`orientation` のメディアクエリ）
   - 幅360px・768px・1024px・1366px でレイアウトが崩れないことを確認する
   - _Requirements: 12_

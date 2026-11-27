@@ -193,8 +193,18 @@
   color: var(--accent);
 }
 
+.nextArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 360px;
+  /* 数字パッドとだいたい同じ高さにして、画面が動かないようにする */
+  min-height: 200px;
+}
+
 .nextButton {
-  min-height: 64px;
+  min-height: 72px;
   width: 100%;
   max-width: 360px;
   border: none;
@@ -326,4 +336,98 @@
   color: var(--wrong);
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+/* 横向き（iPad の横向き・スマホの横向き）：問題と数字パッドを左右に並べる */
+@media (orientation: landscape) and (min-width: 600px) {
+  .quizBody {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vw, 48px);
+  }
+
+  .quizMain {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .quizBody > :last-child {
+    flex: 0 0 auto;
+    width: min(360px, 45vw);
+    margin: 0;
+  }
+}
+
+/* 大きな画面（iPad）：全体を大きくし、上下の中央に寄せる */
+@media (min-width: 700px) and (min-height: 700px) {
+  .screen {
+    max-width: 1100px;
+    gap: 28px;
+    padding-top: 24px;
+  }
+
+  .quizBody > :last-child {
+    width: 420px;
+    max-width: 420px;
+  }
+
+  .problem {
+    font-size: clamp(2.4rem, 5.5vw, 4rem);
+  }
+
+  .answerBox {
+    max-width: 420px;
+    min-height: 96px;
+    font-size: 3.6rem;
+  }
+
+  .levelGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .levelButton {
+    min-height: 120px;
+  }
+}
+
+/* iPad の横向き：式が数字パッドに重ならないよう、文字を横幅に合わせる */
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 700px) {
+  .problem {
+    font-size: clamp(2rem, 3.2vw, 3.4rem);
+  }
+
+  .quizBody {
+    margin-top: 40px;
+  }
+}
+
+/* 高さが低い画面（スマホの横向き）：余白とボタンを詰めて1画面に収める */
+@media (max-height: 500px) {
+  .screen {
+    gap: 6px;
+  }
+
+  .problem {
+    margin: 0;
+    font-size: clamp(1.4rem, 5vw, 2.4rem);
+  }
+
+  .answerBox {
+    min-height: 52px;
+    padding: 2px 12px;
+    font-size: 2rem;
+  }
+
+  .feedback {
+    min-height: 1.6em;
+  }
+
+  .nextArea {
+    min-height: 0;
+  }
+
+  .nextButton {
+    min-height: 56px;
+  }
 }

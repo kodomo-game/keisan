@@ -72,18 +72,21 @@ export function QuizScreen({ operation, level, points, onEarnPoints, onBack, rng
           </div>
         </div>
 
+        {/* 答えが決まったら、数字パッドの場所に「つぎのもんだい」を出す（画面の大きさを変えないため） */}
         {finished ? (
-          <button type="button" className={styles.nextButton} onClick={handleNext}>
-            つぎのもんだい
-          </button>
-        ) : null}
-        <NumberPad
-          onDigit={(d) => setQuiz((q) => inputDigit(q, d))}
-          onDelete={() => setQuiz((q) => deleteDigit(q))}
-          onSubmit={handleSubmit}
-          submitDisabled={input === ''}
-          disabled={finished}
-        />
+          <div className={styles.nextArea}>
+            <button type="button" className={styles.nextButton} onClick={handleNext}>
+              つぎのもんだい
+            </button>
+          </div>
+        ) : (
+          <NumberPad
+            onDigit={(d) => setQuiz((q) => inputDigit(q, d))}
+            onDelete={() => setQuiz((q) => deleteDigit(q))}
+            onSubmit={handleSubmit}
+            submitDisabled={input === ''}
+          />
+        )}
       </div>
     </main>
   );

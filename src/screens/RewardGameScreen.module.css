@@ -43,7 +43,7 @@
 
 .board {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(6px, 2vw, 14px);
   /* スマホの縦向きでも16枚が画面に収まるよう、幅と高さの小さい方に合わせる */
   width: min(100%, 560px, calc(100dvh - 220px));
@@ -55,7 +55,7 @@
   border-radius: 14px;
   background: linear-gradient(135deg, #5b8def, #2f5fc4);
   color: #fff;
-  font-size: clamp(1.6rem, 9vw, 3.2rem);
+  font-size: clamp(1.2rem, min(9vw, 7dvh), 3.2rem);
   font-weight: 700;
   box-shadow: 0 4px 0 #1f4590;
   transition: transform 0.15s;
@@ -116,6 +116,23 @@
   color: #fff;
   font-size: 1.3rem;
   font-weight: 700;
+}
+
+/* 高さが低い画面（スマホの横向き）：タイトルを省き、カードを高さに合わせる */
+@media (max-height: 500px) {
+  .screen {
+    gap: 6px;
+  }
+
+  .title,
+  .hint {
+    display: none;
+  }
+
+  .board {
+    width: min(100%, calc(100dvh - 90px));
+    gap: 6px;
+  }
 }
 
 @keyframes flip {

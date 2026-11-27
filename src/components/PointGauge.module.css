@@ -28,3 +28,14 @@
 .full {
   background: linear-gradient(90deg, #ffb300, #ff6f00);
 }
+
+@media (max-height: 500px) {
+  .label {
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+  }
+
+  .track {
+    height: 10px;
+  }
+}

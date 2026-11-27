@@ -67,7 +67,9 @@ describe('QuizScreen', () => {
     }
     expect(screen.getByText(`こたえは ${answer} だよ`)).toBeInTheDocument();
     expect(h.onEarnPoints).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: '1' })).toBeDisabled();
+    // 数字パッドのかわりに「つぎのもんだい」が出る
+    expect(screen.queryByRole('button', { name: '1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'つぎのもんだい' })).toBeInTheDocument();
   });
 
   it('「つぎのもんだい」で次の問題が出る', () => {
