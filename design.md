@@ -1,7 +1,7 @@
 # Design Document
 
 ## Overview
-スマートフォンとiPadのブラウザで動作する、サーバー不要のシングルページWebアプリ（PWA）として構築する。出題・正誤判定・ポイント管理などのロジックは画面から独立した純粋なTypeScriptモジュールとし、React製の画面がそれらを呼び出す。データ（ポイント）は端末のlocalStorageにのみ保存し、静的ファイルとしてHTTPS配信することで「ホーム画面に追加」とオフライン動作に対応する。
+スマートフォンとiPadのブラウザで動作する、サーバー不要のシングルページWebアプリ（PWA）として構築する。出題・正誤判定・ポイント管理などのロジックは画面から独立した純粋なTypeScriptモジュールとし、React製の画面がそれらを呼び出す。データ（なまえごとのポイント）は端末のlocalStorageにのみ保存し、静的ファイルとしてHTTPS配信することで「ホーム画面に追加」とオフライン動作に対応する。
 
 ### 技術スタック
 | 用途 | 採用技術 | 備考 |
@@ -24,11 +24,13 @@ graph TD
 
     subgraph UI[画面層 React]
         App[App<br/>画面の切り替え・全体状態]
+        ProfileSelect[ProfileSelectScreen<br/>だれが つかう？]
+        ProfileEdit[ProfileEditScreen<br/>なまえを作る・かえる]
         StartScreen[StartScreen<br/>たしざん/ひきざん選択]
         LevelScreen[LevelSelectScreen<br/>レベル選択・ポイント表示]
         QuizScreen[QuizScreen<br/>問題・数字パッド・判定表示]
         RewardScreen[RewardGameScreen<br/>えあわせゲーム]
-        SettingsScreen[SettingsScreen<br/>ポイントリセット]
+        SettingsScreen[SettingsScreen<br/>なまえの変更・削除、ポイントリセット]
         NumberPad[NumberPad]
         PointGauge[PointGauge]
     end
@@ -37,16 +39,17 @@ graph TD
         Generator[ProblemGenerator<br/>レベル別の出題規則]
         Session[QuizSession<br/>回答・判定・3回ミス処理]
         Points[PointService<br/>加算・20pt消費]
+        Profiles[ProfileService<br/>なまえの追加・変更・削除]
         Memory[MemoryGame<br/>カード配置・めくり・判定]
         Rng[Rng<br/>乱数の元 差し替え可能]
     end
 
     subgraph Infra[基盤層]
-        Storage[PointStorage<br/>localStorageの読み書き]
+        Storage[PointStorage<br/>localStorageの読み書き・旧版データの引き継ぎ]
         SW[Service Worker<br/>オフラインキャッシュ]
     end
 
-    App --> StartScreen & LevelScreen & QuizScreen & RewardScreen & SettingsScreen
+    App --> ProfileSelect & ProfileEdit & StartScreen & LevelScreen & QuizScreen & RewardScreen & SettingsScreen
     QuizScreen --> NumberPad
     LevelScreen --> PointGauge
     QuizScreen --> PointGauge
@@ -55,8 +58,8 @@ graph TD
     Generator --> Rng
     Memory --> Rng
     RewardScreen --> Memory
-    App --> Points
-    Points --> Storage
+    App --> Points & Profiles
+    App --> Storage
     Storage --> LS[(localStorage)]
     SW -.->|アプリ本体をキャッシュ| UI
 ```
@@ -68,10 +71,11 @@ graph TD
 | ProblemGenerator | ロジック | 計算の種類とレベルを受け取り、条件を満たす問題を1問作る |
 | QuizSession | ロジック | 1問ごとの回答状況（ミス回数、正解・答え表示）を管理し、正誤を判定する |
 | PointService | ロジック | ポイントの加算、ごほうびゲームの可否判定と20ポイント消費、リセットを行う |
+| ProfileService | ロジック | なまえの入力チェック、なまえの追加・変更・削除、なまえごとのポイントの書き換えを行う |
 | MemoryGame | ロジック | えあわせゲームのカード配置、めくる操作、ペア判定、クリア判定を行う |
-| PointStorage | 基盤 | ポイントをlocalStorageに保存・読み込みする。使えない環境では端末メモリ上で代用する |
+| PointStorage | 基盤 | なまえとポイントをlocalStorageに保存・読み込みする。旧版（なまえ機能の前）のポイントを引き継ぐ。使えない環境では端末メモリ上で代用する |
 | Service Worker | 基盤 | vite-plugin-pwaが生成。アプリのファイルをキャッシュし、オフラインで起動できるようにする |
-| App | 画面 | 現在の画面・計算の種類・レベル・ポイントを持ち、各画面を切り替える |
+| App | 画面 | 現在の画面・計算の種類・レベル・保存データ（なまえとポイント）・いま選んでいるなまえを持ち、各画面を切り替える |
 | 各Screen / NumberPad / PointGauge | 画面 | 表示と操作の受付だけを担当し、判断はロジック層に任せる |
 
 ## Components and Interfaces
@@ -135,12 +139,30 @@ export interface SubmitResult {
   earnedPoints: number;
 }
 
-/** 保存するデータ */
-export interface SavedData {
-  /** データ形式の版（将来の変更に備える） */
-  version: 1;
+/** なまえ（1人分） */
+export interface Profile {
+  /** 1以上の整数。端末内で重ならない */
+  id: number;
+  /** 1〜8文字（前後の空白は除いたもの） */
+  name: string;
+  /** PROFILE_ICONS のどれか */
+  icon: string;
+  /** このなまえのポイント（0以上の整数） */
   points: number;
 }
+
+/** 保存するデータ */
+export interface SavedData {
+  /** データ形式の版（なまえ機能で 1 → 2 に上げた） */
+  version: 2;
+  /** 作った順に並べる（最大 MAX_PROFILES 件） */
+  profiles: Profile[];
+  /** 旧版（version 1）から引き継いだポイント。次に作ったなまえに渡して0にする */
+  carryOverPoints: number;
+}
+
+/** なまえの入力の間違い */
+export type NameError = 'empty' | 'tooLong';
 
 /** えあわせゲームのカード */
 export interface MemoryCard {
@@ -161,7 +183,7 @@ export interface MemoryGameState {
 }
 
 /** 画面の種類 */
-export type Screen = 'start' | 'level' | 'quiz' | 'reward' | 'settings';
+export type Screen = 'profiles' | 'profileEdit' | 'start' | 'level' | 'quiz' | 'reward' | 'settings';
 ```
 
 ### 定数
@@ -170,7 +192,11 @@ export const MAX_MISTAKES = 3;          // 3回間違えると答えを表示
 export const REWARD_COST = 20;          // ごほうびゲーム1回のポイント
 export const MEMORY_PAIRS = 8;          // えあわせのペア数（16枚）
 export const MEMORY_SYMBOLS = ['🍎', '🐶', '🚗', '⭐', '🐱', '🌻', '🍙', '🐟'];
-export const STORAGE_KEY = 'keisan:v1';
+export const STORAGE_KEY = 'keisan:v2';
+export const LEGACY_STORAGE_KEY = 'keisan:v1'; // なまえ機能の前の版。読み込みだけに使う
+export const MAX_PROFILES = 5;          // なまえは5つまで
+export const MAX_NAME_LENGTH = 8;       // なまえは8文字まで
+export const PROFILE_ICONS = ['🐶', '🐱', '🐰', '🐻', '🐼', '🐸', '🐧', '🦁'];
 ```
 
 ### Rng
@@ -239,15 +265,36 @@ export const STORAGE_KEY = 'keisan:v1';
 - `pointsUntilReward(points: number): number` — 「あと○ポイント」表示用。20以上なら0。
 - `resetPoints(): number` — 0を返す。
 
+### ProfileService
+**Responsibilities:**
+- なまえの入力チェックと、なまえの追加・変更・削除、なまえごとのポイントの書き換えを一か所で行う（要件19）。
+- QuizSession と同じく、データを直接書き換えず、常に新しい `SavedData` を返す。
+
+**Key Methods:**
+- `normalizeName(raw: string): string` — 前後の空白を除く。
+- `validateName(raw: string): NameError | null` — 空白を除いて0文字なら `'empty'`、9文字以上なら `'tooLong'`。文字数は絵文字も1文字と数える（`Array.from` で数える）。
+- `canAddProfile(data: SavedData): boolean` — `profiles.length < MAX_PROFILES`
+- `addProfile(data, name, icon): { data: SavedData; id: number }` — 新しいidは「いまある最大のid + 1」（最初は1）。ポイントは `carryOverPoints` から始め、`carryOverPoints` は0にする。上限を超える・なまえが正しくない場合はエラー。
+- `updateProfile(data, id, name, icon): SavedData` — なまえとマークだけを変える。ポイントは変えない。
+- `deleteProfile(data, id): SavedData`
+- `updateProfilePoints(data, id, update: (points: number) => number): SavedData` — ポイントの加算・消費・リセットに使う。
+- `findProfile(data, id): Profile | undefined`
+- `suggestIcon(data): string` — まだ誰も使っていない最初のマーク（すべて使われていれば先頭）。なまえを作る画面の初期値に使う。
+
 ### PointStorage
 **Responsibilities:**
-- `SavedData` をJSON文字列にしてlocalStorageに読み書きする（要件10-4, 14-3）。
+- `SavedData` をJSON文字列にしてlocalStorageに読み書きする（要件10-4, 14-3, 19-6）。
+- 旧版のデータ（`keisan:v1` の `{"version":1,"points":N}`）があれば、`carryOverPoints: N` として読み込む（要件19-8）。
 - localStorageが使えない、または保存データが壊れている場合でもアプリが止まらないようにする。
 - 起動時に `navigator.storage.persist()` を呼び、ブラウザに保存データを消さないよう依頼する（対応している環境のみ）。
 
 **Key Methods:**
 - `createPointStorage(backend?: Storage): PointStorage` — 引数でlocalStorageを差し替えられる（テスト用）。
-- `load(): SavedData` — データがない・壊れている・形式が違う場合は `{ version: 1, points: 0 }` を返す。
+- `load(): SavedData` — 次の順で読む。
+  1. `keisan:v2` があれば、形式を確かめて返す。壊れている・形式が違う場合は空のデータ `{ version: 2, profiles: [], carryOverPoints: 0 }` を返す。
+  2. `keisan:v2` がなく、`keisan:v1` が正しい形式なら `{ version: 2, profiles: [], carryOverPoints: v1のpoints }` を返す。
+  3. どちらもなければ空のデータを返す。
+  - `keisan:v1` は消さずに残す（`keisan:v2` があれば読まないため、二重に引き継ぐことはない）。
 - `save(data: SavedData): boolean` — 書き込みに失敗したら `false` を返し、以後は端末メモリ上で保持する。
 - `isPersistent(): boolean` — 端末内に保存できているか（画面に注意を出すかどうかに使う）。
 
@@ -264,20 +311,34 @@ export const STORAGE_KEY = 'keisan:v1';
 
 ### App（画面全体）
 **Responsibilities:**
-- 現在の画面（`Screen`）、選んだ計算の種類・レベル、ポイントを `useReducer` で管理する。
-- ポイントが変わったら `PointStorage.save` を呼ぶ。
+- 現在の画面（`Screen`）、選んだ計算の種類・レベル、保存データ（`SavedData`）、いま選んでいるなまえのid（`currentId`）、編集中のなまえのid（`editingId`、新しく作るときは `null`）を `useReducer` で管理する。
+- ポイントの加算・消費・リセットは、いま選んでいるなまえのポイントに対して行う（PointService と `updateProfilePoints` を組み合わせる）。
+- 保存データが変わったら `PointStorage.save` を呼ぶ。
 - ごほうびゲーム開始前に確認ダイアログを出し、「はい」でポイントを20消費して画面を切り替える。
+
+**起動時と、なまえを消したあとの画面の決め方（要件19-1, 19-2）**
+
+| なまえの数 | 画面 | `currentId` |
+|---|---|---|
+| 0 | `profileEdit`（新しく作る。「もどる」は出さない） | `null` |
+| 1 | `start` | そのなまえのid |
+| 2以上 | `profiles` | `null` |
 
 **Key Methods（reducerのアクション）:**
 - `SELECT_OPERATION`, `SELECT_LEVEL`, `EARN_POINTS`, `START_REWARD`, `BACK_TO_LEVEL`, `BACK_TO_START`, `OPEN_SETTINGS`, `RESET_POINTS`
+- `SELECT_PROFILE`（なまえを選んでスタート画面へ）, `SWITCH_PROFILE`（「かわる」で `profiles` へ。なまえが1つでも表示する）
+- `OPEN_NEW_PROFILE`, `OPEN_EDIT_PROFILE`, `SAVE_PROFILE`（新しく作ったらそのなまえでスタート画面へ、変更したら設定画面へ）, `CANCEL_EDIT_PROFILE`, `DELETE_PROFILE`（消したら上の表で画面を決め直す）
+- いま選んでいるなまえがない状態で `start` 以降の画面になった場合は、`profiles` 画面を表示する（念のための安全策）。
 
 ### StartScreen / LevelSelectScreen / QuizScreen / RewardGameScreen / SettingsScreen
 **Responsibilities:**
-- StartScreen：「たしざん」「ひきざん」の大きなボタン2つ。設定への入り口は右下に小さく置く（要件1, 15）。
+- ProfileSelectScreen：「だれが つかう？」の見出し、なまえのボタン（マークとなまえ）、上限未満なら「＋ ふやす」ボタン（要件19）。
+- ProfileEditScreen：「なまえを つくろう」または「なまえを かえる」の見出し、なまえの入力欄（`<input type="text">`）、マーク8種類のボタン（選んだものは `aria-pressed`）、「できた」ボタン（`validateName` が通るまで押せない。9文字以上のときは「8もじまでに してね」と表示）、「もどる」ボタン（なまえが0のときは出さない）。入力欄の文字は16px以上にする（iPhoneで入力時に画面が拡大されないようにするため）。
+- StartScreen：上部に、いま選んでいるなまえとマーク、「かわる」ボタン。「たしざん」「ひきざん」の大きなボタン2つ。設定への入り口は右下に小さく置く（要件1, 15, 19）。
 - LevelSelectScreen：レベル1〜7のボタン（例とポイント数を表示）、ポイントゲージ、ごほうびゲームボタン（要件2, 10, 11）。
 - QuizScreen：問題を1行で表示、入力欄（文字入力キーボードを出さないよう、`<input>` ではなく表示専用の要素にする）、NumberPad、正解・不正解・答えの表示、「つぎのもんだい」「もどる」ボタン（要件8, 9）。
 - RewardGameScreen：4列×4行のカード、手数、クリア表示、「けいさんにもどる」ボタン（要件11）。
-- SettingsScreen：「ポイントをリセット」ボタンと確認（要件15）。
+- SettingsScreen：いま選んでいるなまえとそのポイント、「なまえを かえる」ボタン、「ポイントをリセット」ボタンと確認、「なまえを けす」ボタンと確認（「○○を けす？ ポイントも きえます」）（要件15, 19）。
 
 **Key Methods:**
 - 各画面は `props` で状態と操作用の関数を受け取るだけとし、ロジックを持たない。
@@ -289,7 +350,7 @@ export const STORAGE_KEY = 'keisan:v1';
 
 ### スマホ・iPad対応（要件12, 18）
 - `index.html` の viewport を `width=device-width, initial-scale=1, viewport-fit=cover` とし、iPhoneのノッチ部分は `env(safe-area-inset-*)` で余白を取る。
-- ボタンに `touch-action: manipulation`（ダブルタップでの拡大を防ぐ）と `user-select: none`（文字選択を防ぐ）を指定する。
+- ボタンに `touch-action: manipulation`（ダブルタップでの拡大を防ぐ）と `user-select: none`（文字選択を防ぐ）を指定する。ただし、なまえの入力欄には `user-select: text` を指定する（iPhoneで文字を入力できなくなるのを防ぐため）。
 - 文字の大きさは `clamp()` で画面幅に合わせて変え、5桁どうしの問題（例：`23456 + 23456 = ?`）が幅360pxでも1行に収まるようにする。
 - 縦向きでは上下に、横向き（iPad）では問題と数字パッドを左右に並べる（CSSメディアクエリ `orientation`）。
 - PWAのマニフェスト：`name: "けいさん"`, `display: "standalone"`, アイコン 192px・512px。iOS向けに `apple-touch-icon`（180px）と `apple-mobile-web-app-capable` を設定する。
@@ -300,9 +361,11 @@ export const STORAGE_KEY = 'keisan:v1';
 
 | キー | 値（JSON） | 例 |
 |---|---|---|
-| `keisan:v1` | `SavedData` | `{"version":1,"points":27}` |
+| `keisan:v2` | `SavedData` | `{"version":2,"profiles":[{"id":1,"name":"たろう","icon":"🐶","points":27},{"id":2,"name":"はなこ","icon":"🐰","points":5}],"carryOverPoints":0}` |
+| `keisan:v1`（旧版・読み込みのみ） | `{ version: 1, points }` | `{"version":1,"points":27}` |
 
-- 読み込み時に `version === 1` かつ `points` が0以上の整数であることを確認し、違えば0ポイントとして扱う。
+- 読み込み時に次を確かめ、1つでも違えば空のデータとして扱う：`version === 2`、`profiles` が配列で `MAX_PROFILES` 件以下、各なまえの `id` が1以上の整数で重ならない、`name` が `validateName` を通り前後に空白がない、`icon` が文字列、`points` が0以上の整数、`carryOverPoints` が0以上の整数。
+- 旧版 `keisan:v1` は、`version === 1` かつ `points` が0以上の整数のときだけ引き継ぐ。
 - 将来データ形式を変えるときは `version` を上げ、古い形式からの変換処理を `PointStorage` に追加する。
 - **iPhone・iPadの注意点**：Safariは、しばらく開かれていないサイトのデータを消すことがある。ホーム画面に追加して使うと消えにくいため、保護者にはホーム画面への追加をすすめる（README に記載）。
 
@@ -328,10 +391,13 @@ keisan/
 │   │   ├── problemGenerator.ts
 │   │   ├── quizSession.ts
 │   │   ├── pointService.ts
+│   │   ├── profileService.ts   # なまえの追加・変更・削除
 │   │   └── memoryGame.ts
 │   ├── storage/
 │   │   └── pointStorage.ts
 │   ├── screens/
+│   │   ├── ProfileSelectScreen.tsx
+│   │   ├── ProfileEditScreen.tsx
 │   │   ├── StartScreen.tsx
 │   │   ├── LevelSelectScreen.tsx
 │   │   ├── QuizScreen.tsx
@@ -355,6 +421,8 @@ keisan/
 | 場面 | 起こりうること | 対処 |
 |---|---|---|
 | ポイントの読み込み | localStorageが使えない（プライベートブラウズなど）、データが壊れている | 0ポイントで始め、アプリは止めない。保存できない場合は設定画面に「このままでは ポイントが のこりません」と表示する |
+| なまえの入力 | 空、9文字以上、6つ目を作ろうとする | 「できた」ボタンを押せなくし、9文字以上のときは「8もじまでに してね」と表示する。6つ目は「＋ ふやす」を出さない。`addProfile` でも確認してエラーにする |
+| なまえの選択 | いま選んでいるなまえが見つからない（消した直後など） | 「だれが つかう？」画面（なまえが0なら作る画面）を表示する |
 | ポイントの保存 | 容量不足・書き込み禁止 | `save` が `false` を返し、端末メモリ上で保持を続ける。画面は止めない |
 | 出題 | 選び直しが1000回を超える（設計上は起きない） | 例外を投げ、画面側でつかまえて同じレベルの問題を作り直す。テストで起きないことを確認する |
 | 答えの入力 | 数字以外、桁数オーバー、先頭の余分な0 | 数字パッドしかないため数字以外は入らない。桁数オーバーと先頭0は `inputDigit` で無視する |
@@ -375,6 +443,8 @@ keisan/
 - **QuizSession**：正解でポイントがレベルと同じ数になる、1〜2回ミスのあとに正解しても満額、3回ミスで答え表示・0ポイント、空の入力・桁数オーバー・先頭0の扱い。
 - **PointService**：加算、20ポイントちょうど・超え・未満での可否判定、消費後の繰り越し（27→7）。
 - **PointStorage**：差し替えたStorageで保存・読み込みできる、壊れたJSON・負の値・別の版のデータは0になる、書き込み失敗時に止まらない。
+- **ProfileService**：なまえのチェック（空・空白だけ・8文字ちょうど・9文字・絵文字を1文字と数える）、追加でidが重ならない、6つ目は作れない、最初のなまえに旧版のポイントが引き継がれ2つ目以降は0から、変更でポイントが変わらない、削除、ポイントの書き換えがほかのなまえに影響しない、`suggestIcon`。
+- **PointStorage（なまえ機能）**：v2の保存・読み込み、v2が壊れている・形式が違う（id重複、6件以上、9文字以上のなまえなど）と空になる、v2がなくv1があれば `carryOverPoints` に引き継ぐ、v2があればv1は読まない。
 - **MemoryGame**：16枚・8ペアで各絵柄がちょうど2枚、一致・不一致・3枚目を拒否・クリア判定、同じシードで同じ並びになる。
 
 ### 結合テスト（Vitest + @testing-library/react）
@@ -383,6 +453,10 @@ keisan/
 - 20ポイント貯めてごほうびゲームを開始 → 確認 → ポイントが20減る → ゲームをクリア → レベル選択へ戻る流れ。
 - 画面を作り直しても（再読み込み相当）ポイントが残っていること。
 - ポイントリセットの確認で「いいえ」を選ぶと消えないこと。
+- なまえが0のとき作る画面が出て、作るとスタート画面に進み、旧版のポイントが引き継がれていること。
+- なまえを2つ作り、片方で貯めたポイントがもう片方に影響しないこと。「かわる」で切り替えられること。
+- 画面を作り直すと（再読み込み相当）、なまえが2つ以上なら「だれが つかう？」が出て、1つなら飛ばされること。
+- 設定画面でなまえを変える・消す（確認あり）ことができること。
 
 ### パフォーマンステスト
 - サーバーを持たないため負荷テストは行わない。代わりに次を確認する。
@@ -393,5 +467,6 @@ keisan/
 ### 実機確認（手動）
 - 自動テストでは確認できない次の点は、iPhone（Safari）・iPad（Safari）で手動確認する。開発中は `npm run dev -- --host` で、同じWi-Fiにつないだ端末から確認する。
   - ホーム画面に追加して全画面で起動する、オフラインでも起動する
-  - ダブルタップで拡大しない、文字入力キーボードが出ない
+  - ダブルタップで拡大しない、計算の答えでは文字入力キーボードが出ない
+  - なまえの入力欄で日本語を入力でき、入力時に画面が拡大されない
   - 縦向き・横向きでレイアウトが崩れない、5桁の問題が1行に収まる
