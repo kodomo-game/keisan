@@ -115,4 +115,34 @@ const level4: LevelDefinition = {
   },
 };
 
-export const LEVELS: readonly LevelDefinition[] = [level1, level2, level3, level4];
+/** すべての桁を計算するレベル（5〜7）を作る */
+function allDigitsLevel(
+  level: Level,
+  digits: number,
+  example: Record<Operation, string>,
+): LevelDefinition {
+  const min = 10 ** (digits - 1);
+  const max = 10 ** digits - 1;
+  return {
+    level,
+    example,
+    points: level,
+    maxAnswerDigits: { add: digits + 1, sub: digits },
+    generate(operation: Operation, rng: Rng): Problem {
+      if (operation === 'add') {
+        return makeProblem(operation, level, randomInt(rng, min, max), randomInt(rng, min, max));
+      }
+      const [a, b] = generateWithRetry(
+        () => [randomInt(rng, min, max), randomInt(rng, min, max)],
+        ([x, y]) => x !== y,
+      );
+      return makeProblem(operation, level, Math.max(a, b), Math.min(a, b));
+    },
+  };
+}
+
+const level5 = allDigitsLevel(5, 3, { add: '235+235', sub: '523-248' });
+const level6 = allDigitsLevel(6, 4, { add: '2345+2345', sub: '5234-2487' });
+const level7 = allDigitsLevel(7, 5, { add: '23456+23456', sub: '52345-24876' });
+
+export const LEVELS: readonly LevelDefinition[] = [level1, level2, level3, level4, level5, level6, level7];
