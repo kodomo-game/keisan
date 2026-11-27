@@ -27,7 +27,7 @@
   - `src/logic/rng.ts` に `defaultRng`、`createSeededRng(seed)`（mulberry32方式）、`randomInt(rng, min, max)` を実装する
   - _Requirements: 16_
 
-- [ ] 4. 🔴 レベル1の出題を作る
+- [x] 4. ✅️ レベル1の出題を作る
   - テスト（たしざん・ひきざん各1000問）：2つの数が1〜9、`answer` が正しい、ひきざんの答えが0〜8
   - `src/logic/levels.ts` に `LEVELS` の土台とレベル1の `LevelDefinition`（例「3+5」「9-4」、ポイント1、最大桁数 たしざん2・ひきざん1）を作る
   - `src/logic/problemGenerator.ts` に `generateProblem` と `getLevelDefinition` を作る
