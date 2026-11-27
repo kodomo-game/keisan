@@ -146,7 +146,7 @@
   - `public/icons/` に 180px（apple-touch-icon）・192px・512px のアイコンを作る（数字や「＋」をモチーフにした簡単な画像）
   - _Requirements: 18_
 
-- [ ] 24. 🔴 PWAの設定をする
+- [x] 24. ✅️ PWAの設定をする
   - vite-plugin-pwa を入れ（バージョン固定）、`vite.config.ts` に設定する：`registerType: 'autoUpdate'`、マニフェスト（`name: "けいさん"`, `short_name: "けいさん"`, `display: "standalone"`, アイコン）
   - `index.html` に `apple-touch-icon`、`apple-mobile-web-app-capable`、`apple-mobile-web-app-title` を追加する
   - `src/main.tsx` で Service Worker を登録する
