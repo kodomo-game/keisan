@@ -79,7 +79,7 @@
   - ポイントが変わったら `PointStorage.save` を呼ぶ
   - _Requirements: 1, 2, 10, 17_
 
-- [ ] 13. 🔴 共通の部品と全体のスタイルを作る
+- [x] 13. ✅️ 共通の部品と全体のスタイルを作る
   - テスト：NumberPad の各ボタンで対応する操作が呼ばれる、`disabled` のときは呼ばれない。PointGauge が「いま ○ポイント」と進み具合を表示し、20以上で満タンになる
   - `src/components/NumberPad.tsx`（3列×4行：1〜9、けす、0、こたえる。ボタンは縦横56px以上）
   - `src/components/PointGauge.tsx`

@@ -1,0 +1,41 @@
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.key {
+  min-height: 60px;
+  border: none;
+  border-radius: 16px;
+  background: var(--key-bg);
+  color: var(--text);
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--key-shadow);
+  transition: transform 0.05s;
+}
+
+.key:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--key-shadow);
+}
+
+.key:disabled {
+  opacity: 0.4;
+}
+
+.delete {
+  background: var(--delete-bg);
+  font-size: clamp(1.1rem, 4.5vw, 1.4rem);
+}
+
+.submit {
+  background: var(--primary);
+  color: #fff;
+  font-size: clamp(1rem, 4vw, 1.3rem);
+  box-shadow: 0 4px 0 var(--primary-dark);
+}
