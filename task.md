@@ -73,7 +73,7 @@
   - 起動時に `navigator.storage.persist()` を呼ぶ（使えない環境では何もしない）
   - _Requirements: 10, 14_
 
-- [ ] 12. 🔴 画面全体の状態管理（App・appReducer）を作る
+- [ ] 12. 🟢 画面全体の状態管理（App・appReducer）を作る
   - テスト：`SELECT_OPERATION` → `level` 画面、`SELECT_LEVEL` → `quiz` 画面、`EARN_POINTS` でポイント加算、`BACK_TO_LEVEL`・`BACK_TO_START` で戻る
   - `src/app/appReducer.ts` に実装し、`App.tsx` で `useReducer` と画面の切り替えを行う
   - ポイントが変わったら `PointStorage.save` を呼ぶ
