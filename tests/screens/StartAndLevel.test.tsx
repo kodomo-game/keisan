@@ -14,7 +14,7 @@ describe('StartScreen', () => {
 
 describe('LevelSelectScreen', () => {
   function setup(operation: 'add' | 'sub' = 'add') {
-    const handlers = { onSelectLevel: vi.fn(), onBack: vi.fn() };
+    const handlers = { onSelectLevel: vi.fn(), onBack: vi.fn(), onStartReward: vi.fn() };
     render(<LevelSelectScreen operation={operation} points={8} {...handlers} />);
     return handlers;
   }

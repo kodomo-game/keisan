@@ -235,3 +235,53 @@
     transform: translateX(8px);
   }
 }
+
+/* ごほうびゲームの入り口 */
+.rewardArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.rewardButton {
+  width: 100%;
+  min-height: 60px;
+  border: none;
+  border-radius: 20px;
+  background: #ddd;
+  color: #888;
+  font-size: clamp(1.2rem, 5.5vw, 1.5rem);
+  font-weight: 700;
+}
+
+.rewardReady {
+  background: linear-gradient(135deg, #ff9a3d, #ff4f8b);
+  color: #fff;
+  box-shadow: 0 5px 0 #c23a6b;
+  animation: glow 1.4s ease-in-out infinite;
+}
+
+.rewardReady:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.rewardHint {
+  font-size: 1rem;
+  color: var(--sub-text);
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    filter: brightness(1.15);
+    transform: scale(1.03);
+  }
+}

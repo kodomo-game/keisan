@@ -1,0 +1,51 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px 20px 20px;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+}
+
+.message {
+  margin: 0 0 20px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.button {
+  flex: 1;
+  min-height: 56px;
+  border: none;
+  border-radius: 16px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.no {
+  background: #eee;
+  color: var(--text);
+}
+
+.yes {
+  background: var(--primary);
+  color: #fff;
+}

@@ -39,3 +39,31 @@ describe('appReducer', () => {
     expect(s).toEqual({ screen: 'start', operation: null, level: null, points: 5 });
   });
 });
+
+describe('appReducer（ごほうび・設定）', () => {
+  const atLevel = (points: number) =>
+    appReducer(initialAppState(points), { type: 'SELECT_OPERATION', operation: 'add' });
+
+  it('START_REWARD で20ポイント消費してゲーム画面へ', () => {
+    const s = appReducer(atLevel(27), { type: 'START_REWARD' });
+    expect(s).toMatchObject({ screen: 'reward', points: 7, operation: 'add' });
+  });
+
+  it('20ポイント未満なら START_REWARD しても変わらない', () => {
+    const before = atLevel(19);
+    expect(appReducer(before, { type: 'START_REWARD' })).toBe(before);
+  });
+
+  it('ゲームのあと BACK_TO_LEVEL でレベル選択へ', () => {
+    const s = appReducer(appReducer(atLevel(20), { type: 'START_REWARD' }), { type: 'BACK_TO_LEVEL' });
+    expect(s).toMatchObject({ screen: 'level', operation: 'add', points: 0 });
+  });
+
+  it('OPEN_SETTINGS で設定画面へ、RESET_POINTS で0', () => {
+    let s = appReducer(initialAppState(15), { type: 'OPEN_SETTINGS' });
+    expect(s.screen).toBe('settings');
+    s = appReducer(s, { type: 'RESET_POINTS' });
+    expect(s.points).toBe(0);
+    expect(s.screen).toBe('settings');
+  });
+});

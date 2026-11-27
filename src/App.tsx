@@ -30,6 +30,7 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
           points={state.points}
           onSelectLevel={(level) => dispatch({ type: 'SELECT_LEVEL', level })}
           onBack={() => dispatch({ type: 'BACK_TO_START' })}
+          onStartReward={() => dispatch({ type: 'START_REWARD' })}
         />
       );
     case 'quiz':
