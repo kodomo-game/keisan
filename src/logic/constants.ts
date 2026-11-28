@@ -1,3 +1,5 @@
+import type { CookItem, Drink, Topping } from './types';
+
 /** 3回間違えると答えを表示 */
 export const MAX_MISTAKES = 3;
 /** ごほうびゲーム1回のポイント */
@@ -48,3 +50,23 @@ export const SOCCER_COLUMN_X: readonly number[] = [1 / 6, 1 / 2, 5 / 6];
 export const SOCCER_SAVE_DISTANCE = 0.25;
 /** 結果を表示する時間 */
 export const SOCCER_RESULT_MS = 1200;
+
+/* ハンバーガーやさん */
+/** 1回のゲームのお客さんの数 */
+export const BURGER_CUSTOMERS = 2;
+/** はさむ具は0〜2つ */
+export const BURGER_MAX_TOPPINGS = 2;
+/** ポテトを注文する割合 */
+export const BURGER_POTATO_RATE = 0.6;
+/** はさむ具（この順に並べて表示・比較する） */
+export const TOPPINGS: readonly Topping[] = ['cheese', 'lettuce', 'tomato'];
+/** ジュースの種類 */
+export const DRINKS: readonly Drink[] = ['orange', 'apple', 'grape'];
+/** お客さんの顔 */
+export const CUSTOMER_FACES: readonly string[] = ['👦', '👧', '👴', '👵', '👩', '👨'];
+/** 焼き始めてから「こんがり」になるまでと、「こげた」になるまでの時間（こんがりは約4秒続く） */
+export const COOK_TIMES: Readonly<Record<CookItem, { doneMs: number; burntMs: number }>> = {
+  bun: { doneMs: 2000, burntMs: 6000 },
+  patty: { doneMs: 3000, burntMs: 7000 },
+  potato: { doneMs: 3000, burntMs: 7000 },
+};

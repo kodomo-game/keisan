@@ -266,7 +266,7 @@
 
 ## Phase 7: ごほうびゲーム「ハンバーガーやさん」
 
-- [ ] 45. 🔴 BurgerShop を作る
+- [x] 45. ✅️ BurgerShop を作る
   - `types.ts` に `Topping`・`Drink`・`CookItem`・`BurgerOrder`・`BurgerShopState` などを追加し、`RewardGame` に `burger` を足す。`constants.ts` に定数を追加する
   - テスト：注文の作り方、焼け具合の変化、取り出したときの3通り、具とジュース、やりなおし、`checkTray` の各違い、2人に渡すとクリア
   - `src/logic/burgerShop.ts` を実装する

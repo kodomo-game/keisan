@@ -119,7 +119,7 @@ export type Screen =
   | 'settings';
 
 /** ごほうびゲームの種類 */
-export type RewardGame = 'memory' | 'fishing' | 'soccer';
+export type RewardGame = 'memory' | 'fishing' | 'soccer' | 'burger';
 
 /** 最高記録を残すゲーム */
 export type ScoredGame = 'fishing' | 'soccer';
@@ -177,4 +177,70 @@ export interface SoccerState {
   lastShot: { column: GoalColumn; row: GoalRow; scored: boolean } | null;
   /** 結果を表示している残り時間（ミリ秒） */
   resultMs: number;
+}
+
+/** ハンバーガーにはさむ具 */
+export type Topping = 'cheese' | 'lettuce' | 'tomato';
+/** ジュースの種類 */
+export type Drink = 'orange' | 'apple' | 'grape';
+/** 焼く（揚げる）もの */
+export type CookItem = 'bun' | 'patty' | 'potato';
+/** 焼け具合 */
+export type CookStage = 'raw' | 'done' | 'burnt';
+
+/** お客さんの注文（ハンバーガーは必ず入る） */
+export interface BurgerOrder {
+  /** お客さんの顔（絵文字） */
+  customer: string;
+  /** はさむ具（0〜2つ。TOPPINGS の順に並べる） */
+  toppings: Topping[];
+  potato: boolean;
+  drink: Drink;
+}
+
+/** 調理器具1つ分 */
+export interface Cooker {
+  cooking: boolean;
+  /** 焼き始めてからの時間（ミリ秒） */
+  elapsedMs: number;
+}
+
+/** トレーにのっているもの */
+export interface Tray {
+  bun: boolean;
+  patty: boolean;
+  /** はさんだ具（TOPPINGS の順に並べる） */
+  toppings: Topping[];
+  potato: boolean;
+  drink: Drink | null;
+}
+
+/** 渡したときに違っていたところ */
+export type HandOverProblem =
+  | 'noBun'
+  | 'noPatty'
+  | 'toppings'
+  | 'noPotato'
+  | 'extraPotato'
+  | 'noDrink'
+  | 'wrongDrink';
+
+/** 画面に出す一言 */
+export type ShopMessage =
+  | { kind: 'notYet' | 'burnt' | 'good'; item: CookItem }
+  | { kind: 'wrong'; problem: HandOverProblem }
+  | { kind: 'thanks' };
+
+export interface BurgerShopState {
+  /** お客さん2人分の注文 */
+  orders: BurgerOrder[];
+  /** いま注文しているお客さん（0から数える） */
+  orderIndex: number;
+  cookers: Record<CookItem, Cooker>;
+  tray: Tray;
+  message: ShopMessage | null;
+  /** メッセージが変わるたびに増やす（表示のアニメーションをやり直すため） */
+  messageId: number;
+  /** serving：お店をしている、cleared：2人に渡せた */
+  phase: 'serving' | 'cleared';
 }

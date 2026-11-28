@@ -3,7 +3,7 @@ import { defaultRng, randomInt } from './rng';
 import type { MemoryCard, MemoryGameState, Rng } from './types';
 
 /** Fisher–Yates法で並べ替えた新しい配列を返す */
-function shuffle<T>(items: readonly T[], rng: Rng): T[] {
+export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = randomInt(rng, 0, i);
