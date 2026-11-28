@@ -248,7 +248,7 @@
   - `RewardSelectScreen.tsx` を作り、`appReducer`（`OPEN_REWARD_SELECT`・`START_REWARD { game }`・`RECORD_SCORE`）と `App.tsx` を書き換える
   - _Requirements: 11, 22_
 
-- [ ] 42. 🔴 つりの画面を作る
+- [x] 42. ✅️ つりの画面を作る
   - テスト：スタートを押すまで時間が減らない、のこり時間と釣れた数が出る、池をタップすると「つれた！」または「にげられた…」、60秒で「○ひき つれたよ！」と onFinish が1回だけ呼ばれる、記録を超えたら「さいこう きろく！」
   - `useAnimationFrame` と `FishingScreen.tsx` を作る
   - _Requirements: 20, 22, 12_

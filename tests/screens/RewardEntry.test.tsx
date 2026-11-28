@@ -62,7 +62,7 @@ describe('RewardSelectScreen', () => {
 
   it('記録があれば、つり・サッカーのボタンに出る。なければ出ない', () => {
     setup({ fishing: 8, soccer: 0 });
-    expect(screen.getByRole('button', { name: /つり/ })).toHaveTextContent('さいこう 8ひき');
+    expect(screen.getByRole('button', { name: /つり/ })).toHaveTextContent('さいこう 8ぴき');
     expect(screen.getByRole('button', { name: /サッカー/ })).not.toHaveTextContent('さいこう');
   });
 

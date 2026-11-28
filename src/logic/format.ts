@@ -13,3 +13,12 @@ export function formatExpression(left: number, operation: Operation, right: numb
 export function formatExample(example: string): string {
   return example.replace('+', ' + ').replace('-', ' − ');
 }
+
+/** 魚の数（例：「1ぴき」「2ひき」「3びき」）。読み方に合わせて、ひき・びき・ぴき を使い分ける */
+export function formatFishCount(count: number): string {
+  if (count === 0) return '0ひき';
+  const lastDigit = count % 10;
+  if (lastDigit === 3) return `${count}びき`;
+  if ([0, 1, 6, 8].includes(lastDigit)) return `${count}ぴき`;
+  return `${count}ひき`;
+}

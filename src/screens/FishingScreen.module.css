@@ -1,0 +1,157 @@
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* 池（幅と高さの小さい方に合わせ、スマホの横向きでも収まるようにする） */
+.pondArea {
+  position: relative;
+  width: min(100%, 640px, calc((100dvh - 230px) * 4 / 3));
+  aspect-ratio: 4 / 3;
+}
+
+.pond {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  /* 上は空、下は池 */
+  background: linear-gradient(#bfe6ff 0%, #d9f1ff 15%, transparent 15%);
+}
+
+.water {
+  position: absolute;
+  inset: 15% 0 0;
+  background: linear-gradient(#4fb3e8, #1d6fb8);
+}
+
+.catchZone {
+  position: absolute;
+  top: 15%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rod {
+  position: absolute;
+  top: 1%;
+  left: 50%;
+  /* 竿の先が糸の位置に来るよう、少し左に置いて反転する */
+  transform: translateX(-90%) scaleX(-1);
+  font-size: clamp(1.8rem, 7vw, 3rem);
+  line-height: 1;
+}
+
+.line {
+  position: absolute;
+  top: 8%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.hook {
+  position: absolute;
+  width: 12px;
+  height: 14px;
+  margin-left: -1px;
+  border: 3px solid #e8e8e8;
+  border-top: none;
+  border-left: none;
+  border-radius: 0 0 10px 0;
+  transform: translate(-100%, -40%);
+}
+
+.fish {
+  position: absolute;
+  font-size: clamp(2rem, 8vw, 3.4rem);
+  line-height: 1;
+  will-change: left;
+}
+
+.result {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  padding: 4px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: clamp(1.4rem, 6vw, 2rem);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: fadeOut 1s ease-out forwards;
+  pointer-events: none;
+}
+
+.caught {
+  color: var(--correct);
+}
+
+.missed {
+  color: var(--sub-text);
+}
+
+.startCover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.startButton {
+  min-width: 180px;
+  min-height: 72px;
+  border: none;
+  border-radius: 36px;
+  background: var(--accent);
+  color: #4a3200;
+  font-size: 1.8rem;
+  font-weight: 700;
+  box-shadow: 0 6px 0 #c78a00;
+}
+
+.newRecord {
+  margin: -8px 0 18px;
+  color: var(--wrong);
+  font-size: 1.4rem;
+  font-weight: 700;
+  animation: blink 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+@keyframes blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* 高さが低い画面（スマホの横向き）：タイトルが消えるぶん、池を大きくする */
+@media (max-height: 500px) {
+  .pondArea {
+    width: min(100%, calc((100dvh - 90px) * 4 / 3));
+  }
+}

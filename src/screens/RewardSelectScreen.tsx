@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PointGauge } from '../components/PointGauge';
 import { REWARD_COST } from '../logic/constants';
+import { formatFishCount } from '../logic/format';
 import type { BestScores, RewardGame } from '../logic/types';
 import styles from './screens.module.css';
 
@@ -35,7 +36,7 @@ const GAMES: readonly GameInfo[] = [
     icon: '🎣',
     name: 'つり',
     description: '60びょうで なんびき つれるかな',
-    bestLabel: (best) => (best.fishing > 0 ? `さいこう ${best.fishing}ひき` : null),
+    bestLabel: (best) => (best.fishing > 0 ? `さいこう ${formatFishCount(best.fishing)}` : null),
   },
   {
     game: 'soccer',

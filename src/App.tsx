@@ -3,6 +3,7 @@ import { appReducer, currentProfile, initialAppState } from './app/appReducer';
 import { canAddProfile, findProfile, suggestIcon } from './logic/profileService';
 import { defaultRng } from './logic/rng';
 import type { Rng } from './logic/types';
+import { FishingScreen } from './screens/FishingScreen';
 import { LevelSelectScreen } from './screens/LevelSelectScreen';
 import { ProfileEditScreen } from './screens/ProfileEditScreen';
 import { ProfileSelectScreen } from './screens/ProfileSelectScreen';
@@ -90,6 +91,16 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
         />
       );
     case 'reward':
+      if (state.rewardGame === 'fishing') {
+        return (
+          <FishingScreen
+            best={profile.best.fishing}
+            rng={rng}
+            onFinish={(score) => dispatch({ type: 'RECORD_SCORE', game: 'fishing', score })}
+            onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
+          />
+        );
+      }
       return <RewardGameScreen rng={rng} onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })} />;
     case 'settings':
       return (
