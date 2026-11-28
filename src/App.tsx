@@ -11,6 +11,7 @@ import { QuizScreen } from './screens/QuizScreen';
 import { RewardGameScreen } from './screens/RewardGameScreen';
 import { RewardSelectScreen } from './screens/RewardSelectScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { SoccerScreen } from './screens/SoccerScreen';
 import { StartScreen } from './screens/StartScreen';
 import { createPointStorage, type PointStorage } from './storage/pointStorage';
 
@@ -97,6 +98,16 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
             best={profile.best.fishing}
             rng={rng}
             onFinish={(score) => dispatch({ type: 'RECORD_SCORE', game: 'fishing', score })}
+            onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
+          />
+        );
+      }
+      if (state.rewardGame === 'soccer') {
+        return (
+          <SoccerScreen
+            best={profile.best.soccer}
+            rng={rng}
+            onFinish={(score) => dispatch({ type: 'RECORD_SCORE', game: 'soccer', score })}
             onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
           />
         );
