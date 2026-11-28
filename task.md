@@ -238,7 +238,7 @@
   - `src/logic/fishingGame.ts` を実装する
   - _Requirements: 20_
 
-- [ ] 40. 🔴 SoccerGame を作る
+- [x] 40. ✅️ SoccerGame を作る
   - テスト：キーパーが動き端で跳ね返る、キックごとに速くなる、とめられた・ゴールの判定、結果の表示中はキックできない、1.2秒後に次へ、5回で終わる
   - `src/logic/soccerGame.ts` を実装する
   - _Requirements: 21_
