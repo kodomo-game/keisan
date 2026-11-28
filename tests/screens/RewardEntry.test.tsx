@@ -30,10 +30,10 @@ describe('RewardSelectScreen', () => {
     return handlers;
   }
 
-  it('「どれで あそぶ？」と、3つのゲームが出る', () => {
+  it('「どれで あそぶ？」と、4つのゲームが出る', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'どれで あそぶ？' })).toBeInTheDocument();
-    for (const name of [/えあわせ/, /つり/, /サッカー/]) {
+    for (const name of [/えあわせ/, /つり/, /サッカー/, /ハンバーガー/]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByText('いま 27ポイント')).toBeInTheDocument();
@@ -43,6 +43,7 @@ describe('RewardSelectScreen', () => {
     [/えあわせ/, 'えあわせ', 'memory'],
     [/つり/, 'つり', 'fishing'],
     [/サッカー/, 'サッカー', 'soccer'],
+    [/ハンバーガー/, 'ハンバーガーやさん', 'burger'],
   ] as const)('%s を選ぶと確認が出て、「はい」で始まる', (button, label, game) => {
     const h = setup();
     fireEvent.click(screen.getByRole('button', { name: button }));

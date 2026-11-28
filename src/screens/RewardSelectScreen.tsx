@@ -45,6 +45,13 @@ const GAMES: readonly GameInfo[] = [
     description: 'キーパーの すきを ねらおう',
     bestLabel: (best) => (best.soccer > 0 ? `さいこう ${best.soccer}かい` : null),
   },
+  {
+    game: 'burger',
+    icon: '🍔',
+    name: 'ハンバーガーやさん',
+    description: 'ちゅうもんどおりに つくって わたそう',
+    bestLabel: () => null,
+  },
 ];
 
 export function RewardSelectScreen({ points, best, onStart, onBack }: RewardSelectScreenProps) {

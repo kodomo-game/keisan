@@ -3,6 +3,7 @@ import { appReducer, currentProfile, initialAppState } from './app/appReducer';
 import { canAddProfile, findProfile, suggestIcon } from './logic/profileService';
 import { defaultRng } from './logic/rng';
 import type { Rng } from './logic/types';
+import { BurgerShopScreen } from './screens/BurgerShopScreen';
 import { FishingScreen } from './screens/FishingScreen';
 import { LevelSelectScreen } from './screens/LevelSelectScreen';
 import { ProfileEditScreen } from './screens/ProfileEditScreen';
@@ -111,6 +112,9 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
             onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
           />
         );
+      }
+      if (state.rewardGame === 'burger') {
+        return <BurgerShopScreen rng={rng} onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })} />;
       }
       return <RewardGameScreen rng={rng} onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })} />;
     case 'settings':

@@ -82,7 +82,7 @@ describe('appReducer（ごほうび・設定）', () => {
     expect(appReducer(before, { type: 'OPEN_REWARD_SELECT' })).toBe(before);
   });
 
-  it.each(['memory', 'fishing', 'soccer'] as const)('START_REWARD（%s）で20ポイント消費してそのゲームへ', (game) => {
+  it.each(['memory', 'fishing', 'soccer', 'burger'] as const)('START_REWARD（%s）で20ポイント消費してそのゲームへ', (game) => {
     const s = appReducer(atLevel(27), { type: 'START_REWARD', game });
     expect(s).toMatchObject({ screen: 'reward', rewardGame: game });
     expect(currentProfile(s)?.points).toBe(7);
