@@ -162,6 +162,7 @@ describe('なまえ機能の流れ', () => {
     click(/はなこ/);
     click(/たしざん/);
     click(/ごほうびゲーム/);
+    click(/サッカー/);
     click('はい');
     expect(createPointStorage(backend).load().profiles.map((p) => p.points)).toEqual([25, 10]);
   });

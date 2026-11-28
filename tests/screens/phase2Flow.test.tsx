@@ -78,6 +78,9 @@ describe('Phase 2 の流れ', () => {
     expect(screen.getByText('いま 21ポイント')).toBeInTheDocument();
 
     click(/ごほうびゲーム/);
+    expect(screen.getByRole('heading', { name: 'どれで あそぶ？' })).toBeInTheDocument();
+    expect(storage.load().profiles[0].points).toBe(21);
+    click(/えあわせ/);
     click('はい');
     expect(screen.getByRole('heading', { name: 'えあわせ' })).toBeInTheDocument();
     expect(storage.load().profiles[0].points).toBe(1);

@@ -21,6 +21,7 @@ describe('appReducer（起動時の画面）', () => {
       data: data(5),
       currentId: 1,
       editingId: null,
+      rewardGame: null,
     });
   });
 
@@ -69,21 +70,50 @@ describe('appReducer（ごほうび・設定）', () => {
   const atLevel = (points: number) =>
     appReducer(initialAppState(data(points)), { type: 'SELECT_OPERATION', operation: 'add' });
 
+  it('OPEN_REWARD_SELECT で「どれで あそぶ？」へ（ポイントは減らない）', () => {
+    const s = appReducer(atLevel(27), { type: 'OPEN_REWARD_SELECT' });
+    expect(s.screen).toBe('rewardSelect');
+    expect(currentProfile(s)?.points).toBe(27);
+    expect(appReducer(s, { type: 'BACK_TO_LEVEL' })).toMatchObject({ screen: 'level', operation: 'add' });
+  });
+
+  it('20ポイント未満なら OPEN_REWARD_SELECT しても変わらない', () => {
+    const before = atLevel(19);
+    expect(appReducer(before, { type: 'OPEN_REWARD_SELECT' })).toBe(before);
+  });
+
+  it.each(['memory', 'fishing', 'soccer'] as const)('START_REWARD（%s）で20ポイント消費してそのゲームへ', (game) => {
+    const s = appReducer(atLevel(27), { type: 'START_REWARD', game });
+    expect(s).toMatchObject({ screen: 'reward', rewardGame: game });
+    expect(currentProfile(s)?.points).toBe(7);
+  });
+
   it('START_REWARD で20ポイント消費してゲーム画面へ', () => {
-    const s = appReducer(atLevel(27), { type: 'START_REWARD' });
+    const s = appReducer(atLevel(27), { type: 'START_REWARD', game: 'memory' });
     expect(s).toMatchObject({ screen: 'reward', operation: 'add' });
     expect(currentProfile(s)?.points).toBe(7);
   });
 
   it('20ポイント未満なら START_REWARD しても変わらない', () => {
     const before = atLevel(19);
-    expect(appReducer(before, { type: 'START_REWARD' })).toBe(before);
+    expect(appReducer(before, { type: 'START_REWARD', game: 'memory' })).toBe(before);
   });
 
   it('ゲームのあと BACK_TO_LEVEL でレベル選択へ', () => {
-    const s = appReducer(appReducer(atLevel(20), { type: 'START_REWARD' }), { type: 'BACK_TO_LEVEL' });
-    expect(s).toMatchObject({ screen: 'level', operation: 'add' });
+    const s = appReducer(appReducer(atLevel(20), { type: 'START_REWARD', game: 'fishing' }), { type: 'BACK_TO_LEVEL' });
+    expect(s).toMatchObject({ screen: 'level', operation: 'add', rewardGame: null });
     expect(currentProfile(s)?.points).toBe(0);
+  });
+
+  it('RECORD_SCORE で、いま選んでいるなまえの記録を更新する（多いときだけ）', () => {
+    let s = appReducer(initialAppState(data(0, 0)), { type: 'SELECT_PROFILE', id: 2 });
+    s = appReducer(s, { type: 'RECORD_SCORE', game: 'fishing', score: 6 });
+    s = appReducer(s, { type: 'RECORD_SCORE', game: 'fishing', score: 4 });
+    s = appReducer(s, { type: 'RECORD_SCORE', game: 'soccer', score: 3 });
+    expect(s.data.profiles.map((p) => p.best)).toEqual([
+      { fishing: 0, soccer: 0 },
+      { fishing: 6, soccer: 3 },
+    ]);
   });
 
   it('OPEN_SETTINGS で設定画面へ、RESET_POINTS で0', () => {
@@ -114,7 +144,7 @@ describe('appReducer（なまえ）', () => {
     let s = choose(2);
     s = appReducer(s, { type: 'EARN_POINTS', points: 3 });
     expect(pointsOf(s)).toEqual([10, 33]);
-    s = appReducer(appReducer(s, { type: 'SELECT_OPERATION', operation: 'add' }), { type: 'START_REWARD' });
+    s = appReducer(appReducer(s, { type: 'SELECT_OPERATION', operation: 'add' }), { type: 'START_REWARD', game: 'soccer' });
     expect(pointsOf(s)).toEqual([10, 13]);
     s = appReducer(s, { type: 'RESET_POINTS' });
     expect(pointsOf(s)).toEqual([10, 0]);
@@ -189,6 +219,6 @@ describe('appReducer（なまえ）', () => {
   it('なまえを選んでいないと、ポイントの操作をしても変わらない', () => {
     const before = initialAppState(data(25, 25));
     expect(appReducer(before, { type: 'EARN_POINTS', points: 3 })).toBe(before);
-    expect(appReducer(before, { type: 'START_REWARD' })).toBe(before);
+    expect(appReducer(before, { type: 'START_REWARD', game: 'memory' })).toBe(before);
   });
 });

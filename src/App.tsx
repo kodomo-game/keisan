@@ -8,6 +8,7 @@ import { ProfileEditScreen } from './screens/ProfileEditScreen';
 import { ProfileSelectScreen } from './screens/ProfileSelectScreen';
 import { QuizScreen } from './screens/QuizScreen';
 import { RewardGameScreen } from './screens/RewardGameScreen';
+import { RewardSelectScreen } from './screens/RewardSelectScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StartScreen } from './screens/StartScreen';
 import { createPointStorage, type PointStorage } from './storage/pointStorage';
@@ -64,7 +65,7 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
           points={profile.points}
           onSelectLevel={(level) => dispatch({ type: 'SELECT_LEVEL', level })}
           onBack={() => dispatch({ type: 'BACK_TO_START' })}
-          onStartReward={() => dispatch({ type: 'START_REWARD' })}
+          onOpenRewardSelect={() => dispatch({ type: 'OPEN_REWARD_SELECT' })}
         />
       );
     case 'quiz':
@@ -76,6 +77,15 @@ export default function App({ storage: givenStorage, rng = defaultRng }: AppProp
           points={profile.points}
           rng={rng}
           onEarnPoints={(points) => dispatch({ type: 'EARN_POINTS', points })}
+          onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
+        />
+      );
+    case 'rewardSelect':
+      return (
+        <RewardSelectScreen
+          points={profile.points}
+          best={profile.best}
+          onStart={(game) => dispatch({ type: 'START_REWARD', game })}
           onBack={() => dispatch({ type: 'BACK_TO_LEVEL' })}
         />
       );

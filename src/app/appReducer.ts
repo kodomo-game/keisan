@@ -4,11 +4,12 @@ import {
   canAddProfile,
   deleteProfile,
   findProfile,
+  recordBestScore,
   updateProfile,
   updateProfilePoints,
   validateName,
 } from '../logic/profileService';
-import type { Level, Operation, Profile, SavedData, Screen } from '../logic/types';
+import type { Level, Operation, Profile, RewardGame, SavedData, ScoredGame, Screen } from '../logic/types';
 
 export interface AppState {
   screen: Screen;
@@ -20,6 +21,8 @@ export interface AppState {
   currentId: number | null;
   /** なまえを作る・かえる画面で変えているなまえ（新しく作るときは null） */
   editingId: number | null;
+  /** 遊んでいるごほうびゲーム */
+  rewardGame: RewardGame | null;
 }
 
 export type AppAction =
@@ -28,7 +31,9 @@ export type AppAction =
   | { type: 'EARN_POINTS'; points: number }
   | { type: 'BACK_TO_LEVEL' }
   | { type: 'BACK_TO_START' }
-  | { type: 'START_REWARD' }
+  | { type: 'OPEN_REWARD_SELECT' }
+  | { type: 'START_REWARD'; game: RewardGame }
+  | { type: 'RECORD_SCORE'; game: ScoredGame; score: number }
   | { type: 'OPEN_SETTINGS' }
   | { type: 'RESET_POINTS' }
   | { type: 'SELECT_PROFILE'; id: number }
@@ -41,7 +46,7 @@ export type AppAction =
 
 /** なまえの数で、最初に出す画面を決める（起動時と、なまえを消したあと） */
 export function initialAppState(data: SavedData): AppState {
-  const base = { operation: null, level: null, data, editingId: null };
+  const base = { operation: null, level: null, data, editingId: null, rewardGame: null };
   switch (data.profiles.length) {
     case 0:
       return { ...base, screen: 'profileEdit', currentId: null };
@@ -84,14 +89,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return updateCurrentPoints(state, (points) => addPoints(points, action.points));
     case 'BACK_TO_LEVEL':
       if (state.operation === null) return state;
-      return { ...state, screen: 'level', level: null };
+      return { ...state, screen: 'level', level: null, rewardGame: null };
     case 'BACK_TO_START':
       return { ...state, screen: 'start', operation: null, level: null };
+    case 'OPEN_REWARD_SELECT': {
+      const profile = currentProfile(state);
+      if (!profile || !canPlayReward(profile.points)) return state;
+      return { ...state, screen: 'rewardSelect' };
+    }
     case 'START_REWARD': {
       const profile = currentProfile(state);
       if (!profile || !canPlayReward(profile.points)) return state;
-      return { ...updateCurrentPoints(state, consumeRewardCost), screen: 'reward' };
+      return { ...updateCurrentPoints(state, consumeRewardCost), screen: 'reward', rewardGame: action.game };
     }
+    case 'RECORD_SCORE':
+      if (state.currentId === null) return state;
+      return { ...state, data: recordBestScore(state.data, state.currentId, action.game, action.score) };
     case 'OPEN_SETTINGS':
       return { ...state, screen: 'settings' };
     case 'RESET_POINTS':

@@ -1,7 +1,4 @@
-import { useState } from 'react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PointGauge } from '../components/PointGauge';
-import { REWARD_COST } from '../logic/constants';
 import { canPlayReward, pointsUntilReward } from '../logic/pointService';
 import { formatExample } from '../logic/format';
 import { LEVELS } from '../logic/levels';
@@ -13,7 +10,8 @@ interface LevelSelectScreenProps {
   points: number;
   onSelectLevel: (level: Level) => void;
   onBack: () => void;
-  onStartReward: () => void;
+  /** ごほうびゲームを選ぶ画面へ */
+  onOpenRewardSelect: () => void;
 }
 
 const OPERATION_NAMES: Record<Operation, string> = { add: 'たしざん', sub: 'ひきざん' };
@@ -23,9 +21,8 @@ export function LevelSelectScreen({
   points,
   onSelectLevel,
   onBack,
-  onStartReward,
+  onOpenRewardSelect,
 }: LevelSelectScreenProps) {
-  const [confirming, setConfirming] = useState(false);
   const rewardReady = canPlayReward(points);
 
   return (
@@ -43,7 +40,7 @@ export function LevelSelectScreen({
           type="button"
           className={`${styles.rewardButton} ${rewardReady ? styles.rewardReady : ''}`}
           disabled={!rewardReady}
-          onClick={() => setConfirming(true)}
+          onClick={onOpenRewardSelect}
         >
           🎁 ごほうびゲーム
         </button>
@@ -64,16 +61,6 @@ export function LevelSelectScreen({
           </button>
         ))}
       </div>
-      {confirming && (
-        <ConfirmDialog
-          message={`${REWARD_COST}ポイント つかって\nごほうびゲームを する？`}
-          onConfirm={() => {
-            setConfirming(false);
-            onStartReward();
-          }}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
     </main>
   );
 }

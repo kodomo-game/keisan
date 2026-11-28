@@ -243,7 +243,7 @@
   - `src/logic/soccerGame.ts` を実装する
   - _Requirements: 21_
 
-- [ ] 41. 🔴 「どれで あそぶ？」画面と、App の流れを作る
+- [x] 41. ✅️ 「どれで あそぶ？」画面と、App の流れを作る
   - テスト：ごほうびゲームボタンで「どれで あそぶ？」へ（ポイントは減らない）、ゲームを選ぶと確認が出て「はい」で20ポイント減って始まる、「いいえ」「もどる」では減らない、記録があればボタンに出る
   - `RewardSelectScreen.tsx` を作り、`appReducer`（`OPEN_REWARD_SELECT`・`START_REWARD { game }`・`RECORD_SCORE`）と `App.tsx` を書き換える
   - _Requirements: 11, 22_
