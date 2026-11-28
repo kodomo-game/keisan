@@ -42,7 +42,7 @@ const GAMES: readonly GameInfo[] = [
     game: 'soccer',
     icon: '⚽',
     name: 'サッカー',
-    description: 'キーパーの いない ところを ねらおう',
+    description: 'キーパーの すきを ねらおう',
     bestLabel: (best) => (best.soccer > 0 ? `さいこう ${best.soccer}かい` : null),
   },
 ];
@@ -56,7 +56,7 @@ export function RewardSelectScreen({ points, best, onStart, onBack }: RewardSele
         <button type="button" className={styles.backButton} onClick={onBack}>
           もどる
         </button>
-        <h1 className={styles.heading}>どれで あそぶ？</h1>
+        <h1 className={styles.editHeading}>どれで あそぶ？</h1>
         <span style={{ width: 80 }} aria-hidden="true" />
       </div>
       <PointGauge points={points} />

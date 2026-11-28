@@ -123,6 +123,14 @@
   animation: blink 0.8s ease-in-out infinite alternate;
 }
 
+/* 縦向き：下が空かないよう、正方形にする */
+@media (orientation: portrait) {
+  .field {
+    width: min(100%, 640px, calc(100dvh - 230px));
+    aspect-ratio: 1 / 1;
+  }
+}
+
 /* 高さが低い画面（スマホの横向き）：タイトルが消えるぶん、フィールドを大きくする */
 @media (max-height: 500px) {
   .field {

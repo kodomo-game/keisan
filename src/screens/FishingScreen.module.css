@@ -149,6 +149,14 @@
   }
 }
 
+/* 縦向き：下が空かないよう、正方形にする */
+@media (orientation: portrait) {
+  .pondArea {
+    width: min(100%, 640px, calc(100dvh - 230px));
+    aspect-ratio: 1 / 1;
+  }
+}
+
 /* 高さが低い画面（スマホの横向き）：タイトルが消えるぶん、池を大きくする */
 @media (max-height: 500px) {
   .pondArea {
