@@ -1,0 +1,321 @@
+/* スマホの縦向きでも1画面に収まるよう、すき間を詰める */
+.shop {
+  gap: 8px;
+}
+
+.count {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* お客さんと注文 */
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.customer {
+  font-size: clamp(2.6rem, 12vw, 3.6rem);
+  line-height: 1;
+}
+
+.bubble {
+  position: relative;
+  flex: 1;
+  padding: 8px 14px;
+  border: 2px solid var(--key-shadow);
+  border-radius: 16px;
+  background: #fff;
+}
+
+/* 吹き出しのしっぽ */
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  border: 8px solid transparent;
+  border-right-color: var(--key-shadow);
+  transform: translateY(-50%);
+}
+
+.orderLine {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.orderDetail {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.please {
+  margin: 0;
+  color: var(--sub-text);
+  font-size: 0.9rem;
+}
+
+/* メッセージ（高さを固定して、出たり消えたりしても下がずれないようにする） */
+.messageLine {
+  min-height: 1.8rem;
+  margin: 0;
+  text-align: center;
+}
+
+.message {
+  display: inline-block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  animation: pop 0.3s ease-out;
+}
+
+.goodMessage {
+  color: var(--correct);
+}
+
+.bad {
+  color: var(--wrong);
+}
+
+/* 調理器具 */
+.kitchen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.cooker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px 8px;
+  border: none;
+  border-radius: 16px;
+  background: #5a5f66;
+  color: #fff;
+  box-shadow: 0 4px 0 #3b3f44;
+}
+
+.cooker:disabled {
+  opacity: 0.55;
+}
+
+.ready {
+  box-shadow:
+    0 4px 0 #3b3f44,
+    0 0 0 4px var(--accent);
+}
+
+.machine {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.food {
+  font-size: clamp(1.8rem, 9vw, 2.6rem);
+  line-height: 1.1;
+  transition: filter 0.3s;
+}
+
+/* 焼け具合で色を変える */
+.raw {
+  filter: saturate(0.5) brightness(1.25);
+}
+
+.done {
+  filter: saturate(1.4) brightness(1);
+  animation: shine 0.6s ease-in-out infinite alternate;
+}
+
+.burnt {
+  filter: grayscale(1) brightness(0.3);
+}
+
+.bar {
+  position: relative;
+  width: 86%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #2f3236;
+}
+
+.doneZone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #4caf50;
+}
+
+.marker {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.cookerStatus {
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 具とジュース */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.choice {
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--key-shadow);
+}
+
+.drink {
+  background: #f1f8ff;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: #e6f0fc;
+}
+
+/* トレーとボタン */
+.trayArea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #c98d4b;
+  box-shadow: inset 0 -4px 0 #a8703a;
+}
+
+.trayItem {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.trayEmpty {
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.resetButton {
+  min-height: 52px;
+  border: 2px solid var(--key-shadow);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.handButton {
+  min-height: 52px;
+  border: none;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--primary-dark);
+}
+
+/* 横向き（高さが低い）：左に お客さんとトレー、右に 調理器具と具・ジュース を並べる */
+@media (orientation: landscape) and (max-height: 600px) {
+  .shop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'counter kitchen'
+      'message choices'
+      'tray choices';
+    align-items: start;
+    column-gap: 16px;
+    max-width: 960px;
+  }
+
+  .shop > :nth-child(1) {
+    grid-area: header;
+  }
+
+  .counter {
+    grid-area: counter;
+  }
+
+  .messageLine {
+    grid-area: message;
+  }
+
+  .kitchen {
+    grid-area: kitchen;
+  }
+
+  .choices {
+    grid-area: choices;
+  }
+
+  .trayArea {
+    grid-area: tray;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes shine {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
