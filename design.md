@@ -33,6 +33,7 @@ graph TD
         RewardScreen[RewardGameScreen<br/>えあわせゲーム]
         FishingScreen[FishingScreen<br/>つり]
         SoccerScreen[SoccerScreen<br/>サッカー PK]
+        BurgerScreen[BurgerShopScreen<br/>ハンバーガーやさん]
         AnimHook[useAnimationFrame<br/>動きの時間を進める]
         SettingsScreen[SettingsScreen<br/>なまえの変更・削除、ポイントリセット]
         NumberPad[NumberPad]
@@ -47,6 +48,7 @@ graph TD
         Memory[MemoryGame<br/>カード配置・めくり・判定]
         Fishing[FishingGame<br/>魚の動き・釣れたか判定・タイマー]
         Soccer[SoccerGame<br/>キーパーの動き・ゴール判定]
+        Burger[BurgerShop<br/>注文・焼け具合・渡したときの判定]
         Rng[Rng<br/>乱数の元 差し替え可能]
     end
 
@@ -55,7 +57,7 @@ graph TD
         SW[Service Worker<br/>オフラインキャッシュ]
     end
 
-    App --> ProfileSelect & ProfileEdit & StartScreen & LevelScreen & QuizScreen & RewardSelect & RewardScreen & FishingScreen & SoccerScreen & SettingsScreen
+    App --> ProfileSelect & ProfileEdit & StartScreen & LevelScreen & QuizScreen & RewardSelect & RewardScreen & FishingScreen & SoccerScreen & BurgerScreen & SettingsScreen
     QuizScreen --> NumberPad
     LevelScreen --> PointGauge
     QuizScreen --> PointGauge
@@ -66,6 +68,8 @@ graph TD
     RewardScreen --> Memory
     FishingScreen --> Fishing & AnimHook
     SoccerScreen --> Soccer & AnimHook
+    BurgerScreen --> Burger & AnimHook
+    Burger --> Rng
     Fishing --> Rng
     Soccer --> Rng
     App --> Points & Profiles
@@ -85,6 +89,7 @@ graph TD
 | MemoryGame | ロジック | えあわせゲームのカード配置、めくる操作、ペア判定、クリア判定を行う |
 | FishingGame | ロジック | つりの魚の動き、タップしたときに釣れたかの判定、60秒のタイマーを行う。時間（ミリ秒）を渡して状態を進める |
 | SoccerGame | ロジック | PKのキーパーの動き、ゴールの判定、5回の進行を行う。時間（ミリ秒）を渡して状態を進める |
+| BurgerShop | ロジック | ハンバーガーやさんの注文作り、焼け具合の変化、トレーへののせ方、渡したときの判定を行う。時間（ミリ秒）を渡して状態を進める |
 | useAnimationFrame | 画面 | `requestAnimationFrame` で毎フレーム呼ばれ、前のフレームからの経過時間を渡すReactのフック。つり・サッカーの画面が使う |
 | PointStorage | 基盤 | なまえとポイントをlocalStorageに保存・読み込みする。旧版（なまえ機能の前）のポイントを引き継ぐ。使えない環境では端末メモリ上で代用する |
 | Service Worker | 基盤 | vite-plugin-pwaが生成。アプリのファイルをキャッシュし、オフラインで起動できるようにする |
@@ -180,7 +185,7 @@ export interface SavedData {
 export type NameError = 'empty' | 'tooLong';
 
 /** ごほうびゲームの種類 */
-export type RewardGame = 'memory' | 'fishing' | 'soccer';
+export type RewardGame = 'memory' | 'fishing' | 'soccer' | 'burger';
 
 /** 最高記録を残すゲーム */
 export type ScoredGame = 'fishing' | 'soccer';
@@ -239,6 +244,65 @@ export interface SoccerState {
   resultMs: number;
 }
 
+/** ハンバーガーにはさむ具 */
+export type Topping = 'cheese' | 'lettuce' | 'tomato';
+/** ジュースの種類 */
+export type Drink = 'orange' | 'apple' | 'grape';
+/** 焼く（揚げる）もの */
+export type CookItem = 'bun' | 'patty' | 'potato';
+/** 焼け具合 */
+export type CookStage = 'raw' | 'done' | 'burnt';
+
+/** お客さんの注文（ハンバーガーは必ず入る） */
+export interface BurgerOrder {
+  /** お客さんの顔（絵文字） */
+  customer: string;
+  /** はさむ具（0〜2つ。TOPPINGS の順に並べる） */
+  toppings: Topping[];
+  potato: boolean;
+  drink: Drink;
+}
+
+/** 調理器具1つ分 */
+export interface Cooker {
+  cooking: boolean;
+  /** 焼き始めてからの時間（ミリ秒） */
+  elapsedMs: number;
+}
+
+/** トレーにのっているもの */
+export interface Tray {
+  bun: boolean;
+  patty: boolean;
+  /** はさんだ具（TOPPINGS の順に並べる） */
+  toppings: Topping[];
+  potato: boolean;
+  drink: Drink | null;
+}
+
+/** 渡したときに違っていたところ */
+export type HandOverProblem = 'noBun' | 'noPatty' | 'toppings' | 'noPotato' | 'extraPotato' | 'noDrink' | 'wrongDrink';
+
+/** 画面に出す一言 */
+export type ShopMessage =
+  | { kind: 'notYet' | 'burnt' | 'good'; item: CookItem }
+  | { kind: 'wrong'; problem: HandOverProblem }
+  | { kind: 'thanks' };
+
+export interface BurgerShopState {
+  /** お客さん2人分の注文 */
+  orders: BurgerOrder[];
+  /** いま注文しているお客さん（0から数える） */
+  orderIndex: number;
+  cookers: Record<CookItem, Cooker>;
+  tray: Tray;
+  message: ShopMessage | null;
+  /** メッセージが変わるたびに増やす（表示のアニメーションをやり直すため） */
+  messageId: number;
+  /** serving：お店をしている、cleared：2人に渡せた */
+  phase: 'serving' | 'cleared';
+}
+
 /** えあわせゲームのカード */
 export interface MemoryCard {
   id: number;
@@ -293,6 +357,20 @@ export const SOCCER_KEEPER_HALF_WIDTH = 1 / 6;  // キーパーの幅はゴー�
 export const SOCCER_COLUMN_X = [1 / 6, 1 / 2, 5 / 6]; // ひだり・まんなか・みぎ の中心
 export const SOCCER_SAVE_DISTANCE = 0.25;       // ねらった場所とキーパーの中心の距離がこれ未満なら、とめられる
 export const SOCCER_RESULT_MS = 1200;           // 結果を表示する時間
+
+// ハンバーガーやさん
+export const BURGER_CUSTOMERS = 2;              // 1回のゲームのお客さんの数
+export const BURGER_MAX_TOPPINGS = 2;           // はさむ具は0〜2つ
+export const BURGER_POTATO_RATE = 0.6;          // ポテトを注文する割合
+export const TOPPINGS = ['cheese', 'lettuce', 'tomato'];
+export const DRINKS = ['orange', 'apple', 'grape'];
+export const CUSTOMER_FACES = ['👦', '👧', '👴', '👵', '👩', '👨'];
+// 焼き始めてから「こんがり」になるまでと、「こげた」になるまでの時間（こんがりは約4秒続く）
+export const COOK_TIMES = {
+  bun: { doneMs: 2000, burntMs: 6000 },
+  patty: { doneMs: 3000, burntMs: 7000 },
+  potato: { doneMs: 3000, burntMs: 7000 },
+};
 ```
 
 ### Rng
@@ -433,6 +511,35 @@ export const SOCCER_RESULT_MS = 1200;           // 結果を表示する時間
 
 **ゴールの決まりやすさ（参考）**：キーパーは中心が 1/6〜5/6 の間を往復する。ひだり・みぎをねらうとキーパーがいる時間の約63%でゴール、まんなかは約25%でゴールになる。
 
+### BurgerShop
+**Responsibilities:**
+- ハンバーガーやさんの注文作り、焼け具合の変化、トレーへののせ方、渡したときの判定を行う（要件23）。ほかのゲームと同じく、画面から独立した純粋な関数とする。
+
+**Key Methods:**
+- `createBurgerShop(rng): BurgerShopState` — お客さん2人分の注文を作る（顔は2人で重ならない）。具は0〜2つを重ならないように選び `TOPPINGS` の順に並べる。ポテトは `BURGER_POTATO_RATE` の割合で入れる。ジュースは `DRINKS` から1つ。
+- `cookStage(item, elapsedMs): CookStage` — `doneMs` 未満は `raw`、`burntMs` 未満は `done`、それ以上は `burnt`。
+- `startCooking(state, item)` — 焼いていない、かつトレーにまだのっていないときだけ焼き始める（`elapsedMs: 0`）。
+- `tickBurgerShop(state, dtMs)` — 焼いている器具の `elapsedMs` を進める。
+- `takeOut(state, item)` — 焼いている器具を押したとき。`raw` なら焼き続けて `notYet`、`done` なら焼くのをやめてトレーにのせ `good`、`burnt` なら焼くのをやめて捨て `burnt`。
+- `toggleTopping(state, topping)` — 具をはさむ・外す。`selectDrink(state, drink)` — ジュースを選ぶ（ほかを選ぶと入れ替わる）。
+- `clearTray(state)` — トレーを空にする（焼いている途中のものはそのまま）。
+- `checkTray(order, tray): HandOverProblem | null` — 次の順で、最初に見つかった違いを返す：バンズがない → おにくがない → 具が違う → ポテトがない／頼んでいないのにある → ジュースがない／違う。
+- `handOver(state)` — 合っていれば `thanks` を出し、トレーを空にして次のお客さんへ。2人目なら `phase: 'cleared'`。違っていれば `wrong` と違いを出す（トレーはそのまま）。
+- `cleared` のあとは、どの操作も受け付けない。
+
+**表示する言葉**
+
+| メッセージ | 表示 |
+|---|---|
+| `notYet` | まだだよ |
+| `good` | こんがり！ |
+| `burnt` | こげちゃった… |
+| `thanks` | ありがとう！ |
+| `noBun` / `noPatty` | バンズが ないよ / おにくが ないよ |
+| `toppings` | はさむ ものが ちがうよ |
+| `noPotato` / `extraPotato` | ポテトが ないよ / ポテトは たのんで ないよ |
+| `noDrink` / `wrongDrink` | ジュースが ないよ / ジュースが ちがうよ |
+
 ### useAnimationFrame
 **Responsibilities:**
 - `useAnimationFrame(callback: (dtMs: number) => void, active: boolean)` — `active` の間、`requestAnimationFrame` で毎フレーム `callback` を呼び、前のフレームからの経過時間を渡す。アプリが裏に回って戻ったときに魚が飛ばないよう、経過時間は最大100ミリ秒に抑える。
@@ -466,11 +573,12 @@ export const SOCCER_RESULT_MS = 1200;           // 結果を表示する時間
 - ProfileEditScreen：「なまえを つくろう」または「なまえを かえる」の見出し、なまえの入力欄（`<input type="text">`）、マーク8種類のボタン（選んだものは `aria-pressed`）、「できた」ボタン（`validateName` が通るまで押せない。9文字以上のときは「8もじまでに してね」と表示）、「もどる」ボタン（なまえが0のときは出さない）。入力欄の文字は16px以上にする（iPhoneで入力時に画面が拡大されないようにするため）。
 - StartScreen：上部に、いま選んでいるなまえとマーク、「かわる」ボタン。「たしざん」「ひきざん」の大きなボタン2つ。設定への入り口は右下に小さく置く（要件1, 15, 19）。
 - LevelSelectScreen：レベル1〜7のボタン（例とポイント数を表示）、ポイントゲージ、ごほうびゲームボタン（押すと「どれで あそぶ？」へ。確認はゲームを選んだあとに出す）（要件2, 10, 11）。
-- RewardSelectScreen：「どれで あそぶ？」の見出し、「もどる」、えあわせ・つり・サッカーの大きなボタン（つり・サッカーには記録があれば「さいこう ○ひき」「さいこう ○かい」）、選んだあとの確認ダイアログ（要件11, 22）。
+- RewardSelectScreen：「どれで あそぶ？」の見出し、「もどる」、えあわせ・つり・サッカー・ハンバーガーやさんの大きなボタン（つり・サッカーには記録があれば「さいこう ○ひき」「さいこう ○かい」）、選んだあとの確認ダイアログ（要件11, 22）。
 - QuizScreen：問題を1行で表示、入力欄（文字入力キーボードを出さないよう、`<input>` ではなく表示専用の要素にする）、NumberPad、正解・不正解・答えの表示、「つぎのもんだい」「もどる」ボタン（要件8, 9）。
 - RewardGameScreen：4列×4行のカード、手数、クリア表示、「けいさんにもどる」ボタン（要件11）。
 - FishingScreen：「けいさんにもどる」、のこり時間と釣れた数、池（全体を1つの大きなボタンにし、タップで `tapFishing`）、真ん中の釣り竿・糸・針、泳ぐ魚（向きに合わせて左右反転）、「つれた！」「にげられた…」の表示、スタート前の「スタート」ボタン、終わったときの「○ひき つれたよ！」（記録更新なら「さいこう きろく！」）と「けいさんにもどる」（要件20, 22）。
 - SoccerScreen：「けいさんにもどる」、「○かいめ / 5」とゴールの数、ゴールと動くキーパー、ゴールを6つに分けたボタン（「ひだり うえ」など。押すと `shoot`）、ボールがねらった場所へ飛ぶ動き、「ゴール！」「とめられた！」の表示、終わったときの「5かい中 ○かい ゴール！」（記録更新なら「さいこう きろく！」）と「けいさんにもどる」（要件21, 22）。
+- BurgerShopScreen：「けいさんにもどる」、「○人め / 2」、お客さんの顔と注文の吹き出し（絵文字と短い言葉）、メッセージ、トースター・てっぱん・フライヤーのボタン（中身の絵文字の色が焼け具合で変わり、「こんがり」の範囲に色を付けた進み具合のバーを表示。トレーにのせたあとは押せない）、具（🧀🥬🍅）とジュース（🍊🍎🍇）のボタン（選んだものは `aria-pressed`）、トレー、「やりなおし」「わたす」ボタン、クリアの表示（要件23）。縦向きでは上から「お客さん → 調理器具 → 具とジュース → トレーとボタン」と並べ、横向きでは左右2列に分ける。
 - つり・サッカーの画面は、ゲームが終わったときに一度だけ `onFinish(score)` を呼ぶ。「さいこう きろく！」は、画面を開いたときの記録（props の `best`）より多く、かつ1以上のときに表示する。
 - SettingsScreen：いま選んでいるなまえとそのポイント、「なまえを かえる」ボタン、「ポイントをリセット」ボタンと確認、「なまえを けす」ボタンと確認（「○○を けす？ ポイントも きえます」）（要件15, 19）。
 
@@ -528,7 +636,8 @@ keisan/
 │   │   ├── profileService.ts   # なまえの追加・変更・削除
 │   │   ├── memoryGame.ts
 │   │   ├── fishingGame.ts      # つり
-│   │   └── soccerGame.ts       # サッカー（PK）
+│   │   ├── soccerGame.ts       # サッカー（PK）
+│   │   └── burgerShop.ts       # ハンバーガーやさん
 │   ├── hooks/
 │   │   └── useAnimationFrame.ts
 │   ├── storage/
@@ -543,6 +652,7 @@ keisan/
 │   │   ├── RewardGameScreen.tsx
 │   │   ├── FishingScreen.tsx
 │   │   ├── SoccerScreen.tsx
+│   │   ├── BurgerShopScreen.tsx
 │   │   └── SettingsScreen.tsx
 │   ├── components/
 │   │   ├── NumberPad.tsx
@@ -590,12 +700,13 @@ keisan/
 - **PointStorage（なまえ機能）**：v2の保存・読み込み、v2が壊れている・形式が違う（id重複、6件以上、9文字以上のなまえなど）と空になる、v2がなくv1があれば `carryOverPoints` に引き継ぐ、v2があればv1は読まない。
 - **FishingGame**：スタート前は動かない、時間を進めると魚が速さどおりに動く、池の外に出た魚が反対側から入り直す、糸に重なった魚を釣ると数が増えて魚が入れ替わる、重なっていないと「にげられた」で0.5秒タップできない、60秒で終わり終わったあとは動かない。
 - **SoccerGame**：キーパーが速さどおりに動き端で跳ね返る、キックごとに速くなる、キーパーに近い場所はとめられ離れた場所はゴール、結果の表示中はキックできずキーパーも止まる、1.2秒後に次のキック、5回で終わる。
+- **BurgerShop**：注文が条件どおり（2人・顔が重ならない・具0〜2つで重ならない・ジュース1つ）、焼け具合が時間で なま→こんがり→こげた と変わる、取り出したときの3通り、トレーにのせたものは焼き直せない、具の付け外し・ジュースの入れ替え・やりなおし、`checkTray` の各違い、2人に渡すとクリア、クリア後は操作を受け付けない。
 - **MemoryGame**：16枚・8ペアで各絵柄がちょうど2枚、一致・不一致・3枚目を拒否・クリア判定、同じシードで同じ並びになる。
 
 ### 結合テスト（Vitest + @testing-library/react）
 - たしざん選択 → レベル選択 → 数字パッドで回答 → 正解表示 → ポイント増加 → 「つぎのもんだい」までの一連の流れ。
 - 3回間違えて答えが表示される流れ。
-- 20ポイント貯めてごほうびゲームを開始 → ゲームを選ぶ → 確認 → ポイントが20減る → ゲームをクリア → レベル選択へ戻る流れ（えあわせ・つり・サッカーそれぞれ）。
+- 20ポイント貯めてごほうびゲームを開始 → ゲームを選ぶ → 確認 → ポイントが20減る → ゲームをクリア → レベル選択へ戻る流れ（えあわせ・つり・サッカー・ハンバーガーやさんそれぞれ）。
 - つり・サッカーの記録が、なまえごとに保存され、記録より少ないときは更新されないこと。
 - 画面を作り直しても（再読み込み相当）ポイントが残っていること。
 - ポイントリセットの確認で「いいえ」を選ぶと消えないこと。
