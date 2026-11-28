@@ -103,7 +103,7 @@ export function BurgerShopScreen({ onBack, rng = defaultRng }: BurgerShopScreenP
   function cookerStatus(item: CookItem): string {
     const cooker = shop.cookers[item];
     const info = COOKER_INFO[item];
-    if (shop.tray[item]) return 'トレーに のせたよ';
+    if (shop.tray[item]) return 'のせたよ！';
     if (!cooker.cooking) return `おして ${info.verb}`;
     switch (cookStage(item, cooker.elapsedMs)) {
       case 'raw':
