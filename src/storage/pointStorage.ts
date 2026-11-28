@@ -1,6 +1,6 @@
-import { LEGACY_STORAGE_KEY, MAX_PROFILES, STORAGE_KEY } from '../logic/constants';
-import { emptySavedData, normalizeName, validateName } from '../logic/profileService';
-import type { Profile, SavedData } from '../logic/types';
+import { LEGACY_STORAGE_KEY, MAX_PROFILES, SOCCER_KICKS, STORAGE_KEY } from '../logic/constants';
+import { emptyBestScores, emptySavedData, normalizeName, validateName } from '../logic/profileService';
+import type { BestScores, Profile, SavedData } from '../logic/types';
 
 export interface PointStorage {
   load(): SavedData;
@@ -14,9 +14,20 @@ function isNonNegativeInteger(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0;
 }
 
-function isProfile(value: unknown): value is Profile {
+/** 最高記録。記録の機能を入れる前のデータ（best がない）も正しいものとして扱う */
+function isBestScores(value: unknown): value is BestScores | undefined {
+  if (value === undefined) return true;
   if (typeof value !== 'object' || value === null) return false;
-  const { id, name, icon, points } = value as Record<string, unknown>;
+  const { fishing, soccer } = value as Record<string, unknown>;
+  return isNonNegativeInteger(fishing) && isNonNegativeInteger(soccer) && soccer <= SOCCER_KICKS;
+}
+
+/** 保存されているなまえ（best は省略されていることがある） */
+type StoredProfile = Omit<Profile, 'best'> & { best?: BestScores };
+
+function isProfile(value: unknown): value is StoredProfile {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, name, icon, points, best } = value as Record<string, unknown>;
   return (
     Number.isInteger(id) &&
     (id as number) >= 1 &&
@@ -24,11 +35,15 @@ function isProfile(value: unknown): value is Profile {
     validateName(name) === null &&
     normalizeName(name) === name &&
     typeof icon === 'string' &&
-    isNonNegativeInteger(points)
+    isNonNegativeInteger(points) &&
+    isBestScores(best)
   );
 }
 
-function isSavedData(value: unknown): value is SavedData {
+/** 保存されているデータ（best は省略されていることがある） */
+type StoredData = Omit<SavedData, 'profiles'> & { profiles: StoredProfile[] };
+
+function isSavedData(value: unknown): value is StoredData {
   if (typeof value !== 'object' || value === null) return false;
   const { version, profiles, carryOverPoints } = value as Record<string, unknown>;
   if (version !== 2 || !isNonNegativeInteger(carryOverPoints)) return false;
@@ -37,11 +52,17 @@ function isSavedData(value: unknown): value is SavedData {
   return new Set(profiles.map((p) => p.id)).size === profiles.length;
 }
 
-/** 保存したデータの中身だけを取り出す（余分な項目を持ち込まない） */
-function copy(data: SavedData): SavedData {
+/** 保存したデータの中身だけを取り出す（余分な項目を持ち込まず、ない記録は0にする） */
+function copy(data: StoredData): SavedData {
   return {
     version: 2,
-    profiles: data.profiles.map(({ id, name, icon, points }) => ({ id, name, icon, points })),
+    profiles: data.profiles.map(({ id, name, icon, points, best = emptyBestScores() }) => ({
+      id,
+      name,
+      icon,
+      points,
+      best: { fishing: best.fishing, soccer: best.soccer },
+    })),
     carryOverPoints: data.carryOverPoints,
   };
 }

@@ -2,7 +2,7 @@ import { appReducer, currentProfile, initialAppState, type AppState } from '../.
 import type { Profile, SavedData } from '../../src/logic/types';
 
 function data(...points: number[]): SavedData {
-  const profiles: Profile[] = points.map((p, i) => ({ id: i + 1, name: `こ${i + 1}`, icon: '🐶', points: p }));
+  const profiles: Profile[] = points.map((p, i) => ({ id: i + 1, name: `こ${i + 1}`, icon: '🐶', points: p, best: { fishing: 0, soccer: 0 } }));
   return { version: 2, profiles, carryOverPoints: 0 };
 }
 
@@ -131,7 +131,7 @@ describe('appReducer（なまえ）', () => {
     expect(s).toMatchObject({ screen: 'profileEdit', editingId: null });
     s = appReducer(s, { type: 'SAVE_PROFILE', name: 'はなこ', icon: '🐰' });
     expect(s).toMatchObject({ screen: 'start', currentId: 2 });
-    expect(currentProfile(s)).toEqual({ id: 2, name: 'はなこ', icon: '🐰', points: 0 });
+    expect(currentProfile(s)).toMatchObject({ id: 2, name: 'はなこ', icon: '🐰', points: 0 });
   });
 
   it('最初のなまえには旧版のポイントが引き継がれる', () => {
@@ -159,7 +159,7 @@ describe('appReducer（なまえ）', () => {
     expect(s).toMatchObject({ screen: 'profileEdit', editingId: 1 });
     s = appReducer(s, { type: 'SAVE_PROFILE', name: 'じろう', icon: '🐼' });
     expect(s).toMatchObject({ screen: 'settings', currentId: 1, editingId: null });
-    expect(currentProfile(s)).toEqual({ id: 1, name: 'じろう', icon: '🐼', points: 10 });
+    expect(currentProfile(s)).toMatchObject({ id: 1, name: 'じろう', icon: '🐼', points: 10 });
     expect(s.data.profiles).toHaveLength(2);
   });
 

@@ -1,5 +1,10 @@
 import { MAX_NAME_LENGTH, MAX_PROFILES, PROFILE_ICONS } from './constants';
-import type { NameError, Profile, SavedData } from './types';
+import type { BestScores, NameError, Profile, SavedData, ScoredGame } from './types';
+
+/** 記録がまだない状態 */
+export function emptyBestScores(): BestScores {
+  return { fishing: 0, soccer: 0 };
+}
 
 /** なまえが1つもない、空の保存データ */
 export function emptySavedData(): SavedData {
@@ -37,7 +42,13 @@ export function findProfile(data: SavedData, id: number): Profile | undefined {
 export function addProfile(data: SavedData, name: string, icon: string): { data: SavedData; id: number } {
   if (!canAddProfile(data)) throw new Error(`なまえは${MAX_PROFILES}つまでです`);
   const id = Math.max(0, ...data.profiles.map((p) => p.id)) + 1;
-  const profile: Profile = { id, name: assertValidName(name), icon, points: data.carryOverPoints };
+  const profile: Profile = {
+    id,
+    name: assertValidName(name),
+    icon,
+    points: data.carryOverPoints,
+    best: emptyBestScores(),
+  };
   return { data: { ...data, profiles: [...data.profiles, profile], carryOverPoints: 0 }, id };
 }
 
@@ -68,4 +79,11 @@ export function updateProfilePoints(
 export function suggestIcon(data: SavedData): string {
   const used = new Set(data.profiles.map((p) => p.icon));
   return PROFILE_ICONS.find((icon) => !used.has(icon)) ?? PROFILE_ICONS[0];
+}
+
+/** いまの記録より多いときだけ、最高記録を更新する */
+export function recordBestScore(data: SavedData, id: number, game: ScoredGame, score: number): SavedData {
+  const profile = findProfile(data, id);
+  if (!profile || score <= profile.best[game]) return data;
+  return mapProfile(data, id, (p) => ({ ...p, best: { ...p.best, [game]: score } }));
 }

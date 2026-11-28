@@ -6,6 +6,7 @@ import {
   emptySavedData,
   findProfile,
   normalizeName,
+  recordBestScore,
   suggestIcon,
   updateProfile,
   updateProfilePoints,
@@ -43,7 +44,7 @@ describe('addProfile', () => {
   it('なまえを作ると、空白を除いたなまえ・マーク・0ポイントで追加される', () => {
     const { data, id } = addProfile(emptySavedData(), ' たろう ', '🐶');
     expect(id).toBe(1);
-    expect(data.profiles).toEqual([{ id: 1, name: 'たろう', icon: '🐶', points: 0 }]);
+    expect(data.profiles).toEqual([{ id: 1, name: 'たろう', icon: '🐶', points: 0, best: { fishing: 0, soccer: 0 } }]);
   });
 
   it('id は いまある最大のid + 1（消したあとも重ならない）', () => {
@@ -86,7 +87,7 @@ describe('updateProfile / deleteProfile / updateProfilePoints', () => {
   it('なまえとマークを変えても、ポイントは変わらない', () => {
     const data = updateProfilePoints(dataWith(2), 1, () => 12);
     const updated = updateProfile(data, 1, ' じろう ', '🐼');
-    expect(findProfile(updated, 1)).toEqual({ id: 1, name: 'じろう', icon: '🐼', points: 12 });
+    expect(findProfile(updated, 1)).toMatchObject({ id: 1, name: 'じろう', icon: '🐼', points: 12 });
     expect(findProfile(updated, 2)).toEqual(findProfile(data, 2));
   });
 
@@ -121,5 +122,30 @@ describe('suggestIcon', () => {
     let data = emptySavedData();
     for (const icon of PROFILE_ICONS.slice(0, MAX_PROFILES)) data = addProfile(data, 'こ', icon).data;
     expect(suggestIcon(data)).toBe(PROFILE_ICONS[MAX_PROFILES]);
+  });
+});
+
+describe('recordBestScore', () => {
+  it('いまの記録より多いときだけ更新する', () => {
+    let data = recordBestScore(dataWith(1), 1, 'fishing', 8);
+    expect(findProfile(data, 1)?.best).toEqual({ fishing: 8, soccer: 0 });
+    data = recordBestScore(data, 1, 'fishing', 5);
+    expect(findProfile(data, 1)?.best.fishing).toBe(8);
+    data = recordBestScore(data, 1, 'fishing', 8);
+    expect(findProfile(data, 1)?.best.fishing).toBe(8);
+    data = recordBestScore(data, 1, 'soccer', 3);
+    expect(findProfile(data, 1)?.best).toEqual({ fishing: 8, soccer: 3 });
+  });
+
+  it('ほかのなまえの記録やポイントは変わらない', () => {
+    const before = dataWith(2);
+    const data = recordBestScore(before, 2, 'soccer', 4);
+    expect(findProfile(data, 1)).toEqual(findProfile(before, 1));
+    expect(findProfile(data, 2)?.points).toBe(0);
+  });
+
+  it('記録が変わらないときは、同じデータを返す', () => {
+    const data = recordBestScore(dataWith(1), 1, 'fishing', 3);
+    expect(recordBestScore(data, 1, 'fishing', 2)).toBe(data);
   });
 });

@@ -19,7 +19,13 @@ export function memoryBackend(initial: Record<string, string> = {}): Storage {
 /** なまえとポイントを並べた保存データ（例：savedData(['たろう', 12], ['はなこ', 0])） */
 export function savedData(...children: [name: string, points: number][]): SavedData {
   const icons = ['🐶', '🐱', '🐰', '🐻', '🐼'];
-  const profiles: Profile[] = children.map(([name, points], i) => ({ id: i + 1, name, icon: icons[i], points }));
+  const profiles: Profile[] = children.map(([name, points], i) => ({
+    id: i + 1,
+    name,
+    icon: icons[i],
+    points,
+    best: { fishing: 0, soccer: 0 },
+  }));
   return { version: 2, profiles, carryOverPoints: 0 };
 }
 

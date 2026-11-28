@@ -82,6 +82,8 @@ export interface Profile {
   icon: string;
   /** このなまえのポイント（0以上の整数） */
   points: number;
+  /** つり・サッカーの最高記録 */
+  best: BestScores;
 }
 
 /** なまえの入力の間違い */
@@ -106,4 +108,73 @@ export interface MemoryGameState {
 }
 
 /** 画面の種類 */
-export type Screen = 'profiles' | 'profileEdit' | 'start' | 'level' | 'quiz' | 'reward' | 'settings';
+export type Screen =
+  | 'profiles'
+  | 'profileEdit'
+  | 'start'
+  | 'level'
+  | 'quiz'
+  | 'rewardSelect' // どれで あそぶ？
+  | 'reward' // ごほうびゲーム中（どのゲームかは AppState.rewardGame）
+  | 'settings';
+
+/** ごほうびゲームの種類 */
+export type RewardGame = 'memory' | 'fishing' | 'soccer';
+
+/** 最高記録を残すゲーム */
+export type ScoredGame = 'fishing' | 'soccer';
+
+/** なまえごとの最高記録（記録がないときは0） */
+export type BestScores = Record<ScoredGame, number>;
+
+/** つりの魚（位置は池の幅・高さを1とした割合） */
+export interface Fish {
+  id: number;
+  /** 絵柄（FISH_SYMBOLS のどれか） */
+  symbol: string;
+  /** 泳ぐ深さの段（FISH_LANES_Y の番号） */
+  lane: number;
+  /** 横の位置（池の左端0〜右端1。魚の中心） */
+  x: number;
+  /** 1：右へ、-1：左へ */
+  direction: 1 | -1;
+  /** 1秒あたりに進む距離 */
+  speed: number;
+}
+
+export interface FishingState {
+  /** ready：スタート前、playing：あそんでいる、finished：おわり */
+  phase: 'ready' | 'playing' | 'finished';
+  fish: Fish[];
+  /** 釣れた数 */
+  caught: number;
+  /** のこり時間（ミリ秒） */
+  remainingMs: number;
+  /** 「にげられた」あとの、タップできない残り時間（ミリ秒） */
+  cooldownMs: number;
+  /** 直前のタップの結果（表示用） */
+  lastResult: 'caught' | 'missed' | null;
+  /** 次に作る魚のid */
+  nextId: number;
+}
+
+/** ゴールの横の場所（0：ひだり、1：まんなか、2：みぎ） */
+export type GoalColumn = 0 | 1 | 2;
+/** ゴールの縦の場所（0：うえ、1：した） */
+export type GoalRow = 0 | 1;
+
+export interface SoccerState {
+  /** aiming：ねらっている、result：結果を表示中、finished：5回おわった */
+  phase: 'aiming' | 'result' | 'finished';
+  /** いま何回目か（0から数える） */
+  kickIndex: number;
+  /** キーパーの中心の横の位置（ゴールの左端0〜右端1） */
+  keeperX: number;
+  keeperDirection: 1 | -1;
+  /** 1回ごとの結果（true：ゴール） */
+  results: boolean[];
+  /** 直前のキック（表示用） */
+  lastShot: { column: GoalColumn; row: GoalRow; scored: boolean } | null;
+  /** 結果を表示している残り時間（ミリ秒） */
+  resultMs: number;
+}

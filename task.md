@@ -227,7 +227,7 @@
 
 ## Phase 6: ごほうびゲームを増やす（つり・サッカー）
 
-- [ ] 38. 🔴 ごほうびゲームの型・定数と、最高記録の保存を追加する
+- [x] 38. ✅️ ごほうびゲームの型・定数と、最高記録の保存を追加する
   - `types.ts` に `RewardGame`・`ScoredGame`・`BestScores`・`Fish`・`FishingState`・`SoccerState` などを追加し、`Profile` に `best` を足す。`Screen` に `rewardSelect` を追加する
   - `constants.ts` に つり・サッカーの定数を追加する
   - テスト：`recordBestScore`（多いときだけ更新、ほかのなまえに影響しない）、新しいなまえの記録は0、`best` がない古いデータも読み込める、`best` が正しくないデータは空になる

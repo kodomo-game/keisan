@@ -6,7 +6,7 @@ function setup(isPersistent = true) {
   const handlers = { onReset: vi.fn(), onBack: vi.fn(), onEditProfile: vi.fn(), onDeleteProfile: vi.fn() };
   render(
     <SettingsScreen
-      profile={{ id: 1, name: 'たろう', icon: '🐶', points: 15 }}
+      profile={{ id: 1, name: 'たろう', icon: '🐶', points: 15, best: { fishing: 0, soccer: 0 } }}
       isPersistent={isPersistent}
       {...handlers}
     />,

@@ -22,8 +22,8 @@ const EMPTY: SavedData = { version: 2, profiles: [], carryOverPoints: 0 };
 const SAMPLE: SavedData = {
   version: 2,
   profiles: [
-    { id: 1, name: 'たろう', icon: '🐶', points: 27 },
-    { id: 2, name: 'はなこ', icon: '🐰', points: 5 },
+    { id: 1, name: 'たろう', icon: '🐶', points: 27, best: { fishing: 8, soccer: 4 } },
+    { id: 2, name: 'はなこ', icon: '🐰', points: 5, best: { fishing: 0, soccer: 0 } },
   ],
   carryOverPoints: 0,
 };
@@ -33,7 +33,7 @@ function v2(overrides: Record<string, unknown>): string {
 }
 
 function profile(overrides: Record<string, unknown>) {
-  return { id: 1, name: 'たろう', icon: '🐶', points: 0, ...overrides };
+  return { id: 1, name: 'たろう', icon: '🐶', points: 0, best: { fishing: 0, soccer: 0 }, ...overrides };
 }
 
 describe('PointStorage', () => {
@@ -62,9 +62,25 @@ describe('PointStorage', () => {
     ['なまえの前後に空白', v2({ profiles: [profile({ name: ' たろう' })] })],
     ['マークが文字でない', v2({ profiles: [profile({ icon: 1 })] })],
     ['6つ以上', v2({ profiles: [1, 2, 3, 4, 5, 6].map((id) => profile({ id })) })],
+    ['記録が負', v2({ profiles: [profile({ best: { fishing: -1, soccer: 0 } })] })],
+    ['記録が小数', v2({ profiles: [profile({ best: { fishing: 1.5, soccer: 0 } })] })],
+    ['サッカーの記録が6', v2({ profiles: [profile({ best: { fishing: 0, soccer: 6 } })] })],
+    ['記録がオブジェクトでない', v2({ profiles: [profile({ best: 3 })] })],
+    ['記録の項目が足りない', v2({ profiles: [profile({ best: { fishing: 2 } })] })],
   ])('%s なら空のデータ', (_label, raw) => {
     const backend = memoryBackend(raw === undefined ? {} : { [STORAGE_KEY]: raw });
     expect(createPointStorage(backend).load()).toEqual(EMPTY);
+  });
+
+  it('記録の機能を入れる前のデータ（best がない）は、記録0として読み込む', () => {
+    const raw = JSON.stringify({
+      version: 2,
+      profiles: [{ id: 1, name: 'たろう', icon: '🐶', points: 12 }],
+      carryOverPoints: 0,
+    });
+    expect(createPointStorage(memoryBackend({ [STORAGE_KEY]: raw })).load().profiles).toEqual([
+      { id: 1, name: 'たろう', icon: '🐶', points: 12, best: { fishing: 0, soccer: 0 } },
+    ]);
   });
 
   describe('旧版（なまえ機能の前）のポイントの引き継ぎ', () => {
